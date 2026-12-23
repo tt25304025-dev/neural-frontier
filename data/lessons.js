@@ -297,6 +297,161 @@ async function runAgent(goal, tools, maxSteps = 6) {
       'Tool execution + outcome evaluation closes the feedback loop.',
       'Bounded step budgets and human approval gates keep agents reliable and safe.'
     ]
+  },
+  {
+    day: 2,
+    published: true,
+    publishedDate: '2026-12-23',
+    phaseId: 'phase-1',
+    trackId: 'agentic-ai',
+    trackLabel: 'Agentic AI · Phase 01 Foundations',
+    title: 'What is an AI agent?',
+    readingTime: '7 min read',
+    summary:
+      'Day 001 showed that agency is a loop. Day 002 names the four parts inside that loop — goal, brain, tools, and memory — and walks the perceive → plan → act → observe cycle through three real missions: researching a topic, fixing a failing test, and booking a study session.',
+    objectives: [
+      'Name the four parts of an AI agent: goal, brain, tools, and memory.',
+      'Trace perceive → plan → act → observe, including re-planning after a surprising observation.',
+      'Explain why verification and human approval gates are part of the loop, not extras.'
+    ],
+    explanation: [
+      {
+        heading: 'The four parts: goal, brain, tools, memory',
+        body: 'The goal is a clear outcome plus limits — budget, time, permissions, and what must never happen. The brain, usually an LLM, reasons about the goal and the current state. Tools are the hands that change the real world: search, code, files, APIs, calendars, browsers. Memory records what the agent has seen and tried, so each loop is smarter than the last instead of starting over.'
+      },
+      {
+        heading: 'Perceive → plan → act → observe, then re-plan',
+        body: 'A strong agent never plans everything perfectly up front. It perceives the environment, plans one good next step, acts with a tool, then observes what actually happened — which is often different from the plan. The observation feeds a new plan. That re-planning after contact with reality is exactly what separates an agent from a fixed script.'
+      },
+      {
+        heading: 'Stopping is a feature',
+        body: 'The loop ends in one of three ways: the goal is reached and verified, the agent is blocked and reports why, or the next step needs human approval (spending money, sending a message, deleting something). An agent that cannot stop, verify, or ask is not autonomous — it is just uncontrolled.'
+      }
+    ],
+    simulationSteps: [
+      {
+        id: 'perceive',
+        label: 'Perceive',
+        short: 'Read reality',
+        title: '01 / Perceive — Fix a Failing Login Test',
+        description: 'Mission: make the failing login test pass without breaking others. First, the agent reads the actual failure instead of guessing.',
+        taskState: 'Test failure: "expected 200, got 401" on the login endpoint. No code changed yet.',
+        toolCall: 'read_test_output({ suite: "auth", test: "login" })',
+        sampleOutput: '[OBS] 401 Unauthorized. Token expiry check is the prime suspect.'
+      },
+      {
+        id: 'plan',
+        label: 'Plan',
+        short: 'Smallest step',
+        title: '02 / Plan — Reproduce Before Fixing',
+        description: 'The plan is deliberately small: reproduce locally, inspect the auth path, fix the smallest cause, then run the full suite.',
+        taskState: 'Plan: reproduce → inspect → minimal fix → full regression run. No broad refactor.',
+        toolCall: 'plan_action({ rationale: "Reproduce first; smallest change wins" })',
+        sampleOutput: '[PLAN] Next action -> run_single_test("auth/login")'
+      },
+      {
+        id: 'act',
+        label: 'Act',
+        short: 'Use a tool',
+        title: '03 / Act — Run the Test',
+        description: 'Acting means a real tool call with structured arguments, capturing the raw result — not imagining what would happen.',
+        taskState: 'Executing the single failing test in the local sandbox.',
+        toolCall: 'run_single_test({ path: "tests/auth/login.test.js" })',
+        sampleOutput: '[TOOL] Reproduced. Expiry compares seconds; the test sends milliseconds.'
+      },
+      {
+        id: 'observe',
+        label: 'Observe',
+        short: 'Check reality',
+        title: '04 / Observe — The Fix Reveals a Second Failure',
+        description: 'After fixing the unit conversion, the login test passes — but a session test now fails. Observation beats assumption: the loop is not done.',
+        taskState: 'Login: PASS. Session: FAIL. The shared helper needs the same unit fix.',
+        toolCall: 'observe_results({ passed: ["login"], failed: ["session"] })',
+        sampleOutput: '[OBS] New information. Re-plan instead of declaring victory.'
+      },
+      {
+        id: 'replan',
+        label: 'Re-plan',
+        short: 'Adapt',
+        title: '05 / Re-plan — Fix the Shared Helper',
+        description: 'The agent updates its plan from the observation: fix the shared helper once, then re-run everything, not just the original test.',
+        taskState: 'Revised plan: patch helper → run full suite → only then report.',
+        toolCall: 'plan_action({ rationale: "Shared helper is the real root cause" })',
+        sampleOutput: '[PLAN] Next action -> edit_file("src/auth/time.js") + run_all_tests()'
+      },
+      {
+        id: 'verify',
+        label: 'Verify',
+        short: 'Prove it',
+        title: '06 / Verify — Goal Reached and Proven',
+        description: 'The full suite is green. The agent reports completion with evidence — the same loop works for research (cite sources) and booking (read the event back).',
+        taskState: 'All tests pass. Goal verified, not assumed. Loop complete.',
+        toolCall: 'run_all_tests({}) // then report with evidence',
+        sampleOutput: '[DONE] 42/42 tests pass. Chatbot = one reply. Agent = goal + loop + tools + verification.'
+      }
+    ],
+    practicalExample: {
+      title: 'Three missions, one loop',
+      context:
+        'Research: search returns marketing pages, so the agent observes, filters to primary sources, and cites every claim. Booking: the calendar warns of a hidden conflict, so the agent re-plans to a free slot and reads the event back. Debugging: the fix breaks a second test, so the agent loops again. Different tools, identical perceive → plan → act → observe skeleton.'
+    },
+    codeExample: {
+      filename: 'agent_anatomy.js',
+      language: 'javascript',
+      code: `// The four parts of an agent, as one small object
+const agent = {
+  goal: {
+    outcome: "Make the failing login test pass",
+    limits: { maxSteps: 8, needsApprovalFor: ["delete", "spend", "send"] }
+  },
+  brain: (goal, memory) => reasonNextStep(goal, memory), // usually an LLM
+  tools: { runTests, readFile, editFile, searchWeb },     // the hands
+  memory: []                                              // what it tried
+};
+
+async function run(agent) {
+  for (let step = 0; step < agent.goal.limits.maxSteps; step++) {
+    const observation = await perceive(agent);       // read reality
+    const plan = agent.brain(agent.goal, agent.memory);
+    if (plan.done) return verify(agent.goal, observation);
+    if (agent.goal.limits.needsApprovalFor.includes(plan.action)) {
+      return { status: "awaiting_human", plan };     // stopping is a feature
+    }
+    const result = await agent.tools[plan.tool](plan.args); // act
+    agent.memory.push({ observation, plan, result });       // observe + remember
+  }
+  return { status: "blocked", memory: agent.memory };
+}`
+    },
+    challenge: {
+      question: 'Which system is an AI agent, not just a chatbot?',
+      options: [
+        {
+          id: 'a',
+          label: 'It writes a poem about robots in one reply.',
+          correct: false,
+          feedback: 'One response, no goal loop, no tools, no verification — that is a chatbot, however good the poem is.'
+        },
+        {
+          id: 'b',
+          label: 'It researches flights, compares prices, asks before paying, then books and verifies the confirmation.',
+          correct: true,
+          feedback: 'Correct — goal, multiple steps, tools, a human approval gate before spending, and verification at the end.'
+        },
+        {
+          id: 'c',
+          label: 'It translates one sentence into Japanese instantly.',
+          correct: false,
+          feedback: 'Fast and useful, but still a single-turn transformation with no loop or tool use.'
+        }
+      ]
+    },
+    takeaways: [
+      'An agent = goal + brain + tools + memory, running in a loop.',
+      'Perceive → plan → act → observe; the observation triggers re-planning.',
+      'Verification, step limits, and human approval gates are part of the design.',
+      'Tomorrow (Day 003): tokens and context windows — the fuel and memory limit of every LLM.'
+    ]
   }
 ];
 

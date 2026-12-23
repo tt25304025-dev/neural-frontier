@@ -54,12 +54,13 @@ No empty commits. No dummy changes. The contribution graph is the side effect; t
 
 ### Day 002 — What is an AI agent? (landed early, 2026-12-23)
 
-- Added the Day 002 Foundations lesson: goal, brain, tools, and memory — the four parts of an AI agent.
-- Added an interactive agent-loop demo (perceive → plan → act → observe) with three missions:
-  researching a topic, fixing a failing test, and booking a study session.
-- Demo includes step/auto-play/reset controls, a progress bar, a screen-reader-announced log,
-  visible keyboard focus, and reduced-motion support.
-- Added a self-check quiz: agent vs chatbot.
+- Added the Day 002 Foundations lesson to the Interactive Lab: goal, brain, tools, and memory.
+- Interactive perceive → plan → act → observe simulation (fixing a failing login test, including
+  re-planning after a second failure), plus research and booking mission examples.
+- Simulation is now per-lesson data (`simulationSteps`), so future days ship their own demos.
+- Self-check challenge: agent vs chatbot; code example `agent_anatomy.js`.
+- Restored the UI/UX redesign files (index/styles/script) that a concurrent Day 002 push had
+  overwritten, and integrated Day 002 into the redesigned lesson system instead.
 
 ## Tech stack
 

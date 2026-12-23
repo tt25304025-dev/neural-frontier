@@ -135,6 +135,7 @@ export function initLearningSystem({ onProgressChange } = {}) {
 
   function renderLesson(dayNumber) {
     const lesson = publishedLessons.find((l) => l.day === dayNumber) || latestLesson;
+    const simSteps = lesson.simulationSteps || AGENT_SIMULATION_STEPS;
     activeDay = lesson.day;
     persist();
 
@@ -206,7 +207,7 @@ export function initLearningSystem({ onProgressChange } = {}) {
             </div>
 
             <div class="agent-loop-diagram" role="tablist" aria-label="Agent loop stages">
-              ${AGENT_SIMULATION_STEPS.map(
+              ${simSteps.map(
                 (st, idx) => `
                 <button
                   type="button"
@@ -229,11 +230,11 @@ export function initLearningSystem({ onProgressChange } = {}) {
                 <button type="button" class="btn btn-secondary btn-sm" id="sim-next-btn">Next step</button>
                 <button type="button" class="btn btn-ghost btn-sm" id="sim-reset-btn">Reset</button>
               </div>
-              <div class="sim-progress-meta mono" id="sim-progress-label">Step 1 of ${AGENT_SIMULATION_STEPS.length}</div>
+              <div class="sim-progress-meta mono" id="sim-progress-label">Step 1 of ${simSteps.length}</div>
             </div>
 
             <div class="sim-progress-track" aria-hidden="true">
-              <div class="sim-progress-fill" id="sim-progress-fill" style="width: ${(1 / AGENT_SIMULATION_STEPS.length) * 100}%"></div>
+              <div class="sim-progress-fill" id="sim-progress-fill" style="width: ${(1 / simSteps.length) * 100}%"></div>
             </div>
 
             <div class="simulator-inspector" aria-live="polite">
@@ -319,7 +320,7 @@ export function initLearningSystem({ onProgressChange } = {}) {
     `;
 
     bindLessonInteractions(lesson);
-    initAgentSimulator();
+    initAgentSimulator(simSteps);
   }
 
   function bindLessonInteractions(lesson) {
@@ -381,7 +382,7 @@ export function initLearningSystem({ onProgressChange } = {}) {
 
   let simTimer = null;
 
-  function initAgentSimulator() {
+  function initAgentSimulator(simSteps = AGENT_SIMULATION_STEPS) {
     if (simTimer) {
       clearInterval(simTimer);
       simTimer = null;
@@ -404,7 +405,7 @@ export function initLearningSystem({ onProgressChange } = {}) {
 
     function renderStep(idx) {
       currentStep = idx;
-      const step = AGENT_SIMULATION_STEPS[idx];
+      const step = simSteps[idx];
       if (!step) return;
 
       stepNodes.forEach((node, i) => {
@@ -420,9 +421,9 @@ export function initLearningSystem({ onProgressChange } = {}) {
       if (taskEl) taskEl.textContent = step.taskState;
       if (callEl) callEl.textContent = step.toolCall;
       if (outEl) outEl.textContent = step.sampleOutput;
-      if (labelEl) labelEl.textContent = `Step ${idx + 1} of ${AGENT_SIMULATION_STEPS.length}`;
+      if (labelEl) labelEl.textContent = `Step ${idx + 1} of ${simSteps.length}`;
       if (fillEl) {
-        fillEl.style.width = `${((idx + 1) / AGENT_SIMULATION_STEPS.length) * 100}%`;
+        fillEl.style.width = `${((idx + 1) / simSteps.length) * 100}%`;
       }
     }
 
@@ -437,14 +438,14 @@ export function initLearningSystem({ onProgressChange } = {}) {
 
     function run() {
       if (simTimer) return;
-      if (currentStep >= AGENT_SIMULATION_STEPS.length - 1) {
+      if (currentStep >= simSteps.length - 1) {
         renderStep(0);
       }
       if (runBtn) runBtn.disabled = true;
       if (pauseBtn) pauseBtn.disabled = false;
 
       simTimer = setInterval(() => {
-        if (currentStep < AGENT_SIMULATION_STEPS.length - 1) {
+        if (currentStep < simSteps.length - 1) {
           renderStep(currentStep + 1);
         } else {
           pause();
@@ -464,7 +465,7 @@ export function initLearningSystem({ onProgressChange } = {}) {
     if (nextBtn) {
       nextBtn.addEventListener('click', () => {
         pause();
-        renderStep((currentStep + 1) % AGENT_SIMULATION_STEPS.length);
+        renderStep((currentStep + 1) % simSteps.length);
       });
     }
     if (resetBtn) {

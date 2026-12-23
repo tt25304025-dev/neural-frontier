@@ -3,216 +3,282 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Neural Frontier is a 365-day open learning journey through Agentic AI, LLMs, Data Science, Supercomputing, and Quantum Computing.">
-  <meta name="theme-color" content="#05070d">
-  <title>Neural Frontier — Agentic AI & Frontier Tech Zero to Hero</title>
+  <meta name="description" content="Neural Frontier is a 365-day open learning journey through Agentic AI, LLM Engineering, Data Science, Supercomputing, and Quantum Computing.">
+  <meta name="theme-color" content="#06080D">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Neural Frontier — 365-Day Frontier AI & Computing Lab">
+  <meta property="og:description" content="Explore agentic AI, language models, data science, supercomputing, and quantum computing through 365 days of hands-on learning.">
+  <meta property="og:url" content="https://tt25304025-dev.github.io/neural-frontier/">
+
+  <title>Neural Frontier — 365-Day Frontier AI &amp; Computing Lab</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="noise" aria-hidden="true"></div>
-  <header class="site-header">
-    <a class="brand" href="#top" aria-label="Neural Frontier home">
-      <span class="brand-mark">NF</span>
-      <span>NEURAL FRONTIER</span>
-    </a>
-    <nav aria-label="Main navigation">
-      <a href="#tracks">Tracks</a>
-      <a href="#roadmap">365 Days</a>
-      <a href="#lab">Daily Lab</a>
-      <a href="#lesson-agent">Day 002</a>
-      <a href="https://github.com/tt25304025-dev/neural-frontier">GitHub</a>
-    </nav>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-noise" aria-hidden="true"></div>
+
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#top" aria-label="Neural Frontier home">
+        <svg class="brand-logo" width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="61" height="61" rx="12.5" fill="#0B1019" stroke="#38D9FF" stroke-opacity="0.35" stroke-width="1.5"/>
+          <path d="M17 46V18L35 46V18" stroke="#38D9FF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M35 18H47M35 32H44" stroke="#8B7CFF" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="17" cy="18" r="3.2" fill="#38D9FF"/>
+          <circle cx="35" cy="18" r="3.2" fill="#F1F5F9"/>
+          <circle cx="35" cy="46" r="3.2" fill="#38D9FF"/>
+          <circle cx="47" cy="18" r="3" fill="#8B7CFF"/>
+        </svg>
+        <span class="brand-wordmark">NEURAL FRONTIER</span>
+      </a>
+
+      <nav class="nav-center" aria-label="Main navigation">
+        <a class="nav-link" href="#overview" data-nav-target="overview">Overview</a>
+        <a class="nav-link" href="#tracks" data-nav-target="tracks">Learning Tracks</a>
+        <a class="nav-link" href="#roadmap" data-nav-target="roadmap">Roadmap</a>
+        <a class="nav-link" href="#lab" data-nav-target="lab">Interactive Lab</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a
+          class="icon-link"
+          href="https://github.com/tt25304025-dev/neural-frontier"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Neural Frontier on GitHub"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.96 10.96 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+          </svg>
+        </a>
+        <a class="btn btn-primary btn-sm" id="nav-primary-cta" href="#lab">Start Learning</a>
+        <button
+          type="button"
+          class="mobile-menu-btn"
+          id="mobile-menu-btn"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="mobile-drawer"
+        >
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobile-drawer" hidden>
+      <nav class="mobile-nav" aria-label="Mobile navigation">
+        <a href="#overview">Overview</a>
+        <a href="#tracks">Learning Tracks</a>
+        <a href="#roadmap">Roadmap</a>
+        <a href="#lab">Interactive Lab</a>
+        <a href="https://github.com/tt25304025-dev/neural-frontier" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+      </nav>
+    </div>
   </header>
 
-  <main id="top">
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow">365 DAYS · ONE PUBLIC BUILD · ZERO TO HERO</p>
-        <h1>Build the mind.<br><span>Command the machines.</span></h1>
-        <p class="lead">
-          A daily open-source journey through Agentic AI, Large Language Models,
-          Data Science, Supercomputing, and Quantum Computing — taught through
-          code, visual explanations, experiments, and real projects.
-        </p>
-        <div class="hero-actions">
-          <a class="button primary" href="#tracks">Start the journey</a>
-          <a class="button ghost" href="#roadmap">View the 365-day map</a>
-        </div>
-        <dl class="stats" aria-label="Project statistics">
-          <div><dt>365</dt><dd>daily builds</dd></div>
-          <div><dt>5</dt><dd>frontier tracks</dd></div>
-          <div><dt>100%</dt><dd>open learning</dd></div>
-        </dl>
-      </div>
+  <main id="main-content">
+    <!-- HERO SECTION -->
+    <section class="hero" id="top">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow mono">OPEN LEARNING INITIATIVE / 365 DAYS</p>
+          <h1 class="hero-title">
+            Build the mind.<br>
+            <span class="title-accent">Command the machines.</span>
+          </h1>
+          <p class="hero-lead">
+            Explore agentic AI, language models, data science, supercomputing and quantum computing through 365 days of hands-on learning.
+          </p>
 
-      <div class="orbit-card" aria-label="Frontier technology orbit diagram">
-        <div class="orbit orbit-one"></div>
-        <div class="orbit orbit-two"></div>
-        <div class="core">AI<br><small>AGENT</small></div>
-        <span class="node node-llm">LLM</span>
-        <span class="node node-data">DATA</span>
-        <span class="node node-super">HPC</span>
-        <span class="node node-quantum">QUBIT</span>
-        <p class="orbit-caption">Reason · Plan · Act · Learn</p>
-      </div>
-    </section>
-
-    <section class="section" id="tracks">
-      <div class="section-heading">
-        <p class="eyebrow">THE FIVE FRONTIERS</p>
-        <h2>One codebase. Five ways to become dangerous with technology.</h2>
-      </div>
-
-      <div class="track-grid">
-        <article class="track featured">
-          <span class="track-number">01</span>
-          <h3>Agentic AI</h3>
-          <p>Agents that reason, plan, use tools, remember context, and complete multi-step missions.</p>
-          <ul><li>Tool calling</li><li>Multi-agent systems</li><li>Memory &amp; evaluation</li></ul>
-        </article>
-        <article class="track">
-          <span class="track-number">02</span>
-          <h3>LLM Engineering</h3>
-          <p>Tokens, transformers, embeddings, RAG, fine-tuning, inference, and production AI systems.</p>
-          <ul><li>Transformers</li><li>RAG pipelines</li><li>Local models</li></ul>
-        </article>
-        <article class="track">
-          <span class="track-number">03</span>
-          <h3>Data Science</h3>
-          <p>Statistics, machine learning, visualization, experimentation, and decision-making with data.</p>
-          <ul><li>Python &amp; SQL</li><li>Machine learning</li><li>Data storytelling</li></ul>
-        </article>
-        <article class="track">
-          <span class="track-number">04</span>
-          <h3>Supercomputing</h3>
-          <p>Parallel thinking, GPUs, clusters, distributed systems, and performance at extreme scale.</p>
-          <ul><li>GPU computing</li><li>HPC architecture</li><li>Distributed training</li></ul>
-        </article>
-        <article class="track">
-          <span class="track-number">05</span>
-          <h3>Quantum Computing</h3>
-          <p>Qubits, superposition, entanglement, quantum gates, algorithms, and the future of computation.</p>
-          <ul><li>Qubit mathematics</li><li>Quantum circuits</li><li>Quantum algorithms</li></ul>
-        </article>
-        <article class="track manifesto">
-          <span class="track-number">∞</span>
-          <h3>The Mission</h3>
-          <p>Every day adds one real lesson, experiment, interface improvement, test, or project feature.</p>
-          <a href="#lab">Enter today’s lab →</a>
-        </article>
-      </div>
-    </section>
-
-    <section class="section roadmap" id="roadmap">
-      <div class="section-heading">
-        <p class="eyebrow">THE 365-DAY MAP</p>
-        <h2>From first principles to frontier systems.</h2>
-      </div>
-      <ol class="phases">
-        <li><span>Days 1–30</span><strong>Foundations</strong><p>Python, mathematics, data, APIs, and how modern AI systems are assembled.</p></li>
-        <li><span>Days 31–90</span><strong>LLM Core</strong><p>Tokens, embeddings, attention, transformers, prompting, RAG, and evaluation.</p></li>
-        <li><span>Days 91–150</span><strong>Agentic Systems</strong><p>Tools, planning, memory, workflows, multi-agent teams, and autonomous software.</p></li>
-        <li><span>Days 151–210</span><strong>Data &amp; ML</strong><p>Statistics, classical ML, deep learning, MLOps, and real data products.</p></li>
-        <li><span>Days 211–270</span><strong>Supercomputing</strong><p>GPUs, CUDA concepts, parallelism, clusters, and distributed AI training.</p></li>
-        <li><span>Days 271–330</span><strong>Quantum Frontier</strong><p>Linear algebra, qubits, circuits, algorithms, and quantum machine learning.</p></li>
-        <li><span>Days 331–365</span><strong>Capstone</strong><p>Build, polish, document, and launch an award-level frontier-tech platform.</p></li>
-      </ol>
-    </section>
-
-    <section class="section lab" id="lab">
-      <div>
-        <p class="eyebrow">DAILY LAB</p>
-        <h2>Day 001 — What makes AI “agentic”?</h2>
-        <p>
-          A chatbot answers. An agent pursues a goal: it observes the situation,
-          plans the next step, uses tools, checks the result, and continues until
-          the mission is complete or it needs human approval.
-        </p>
-        <div class="loop" aria-label="Agent loop">
-          <span>Observe</span><b>→</b><span>Plan</span><b>→</b><span>Act</span><b>→</b><span>Verify</span><b>→</b><span>Learn</span>
-        </div>
-      </div>
-      <aside class="mission-card">
-        <p>BUILD LOG</p>
-        <strong>Day 001 / 365</strong>
-        <span>Neural Frontier foundation launched: brand, five tracks, roadmap, and first agent lesson.</span>
-        <div class="progress" aria-label="Progress day 1 of 365"><i></i></div>
-      </aside>
-    </section>
-
-    <section class="section lesson" id="lesson-agent" aria-labelledby="lesson-agent-title">
-      <div class="section-heading">
-        <p class="eyebrow">DAY 002 · FOUNDATIONS · AGENTIC AI</p>
-        <h2 id="lesson-agent-title">What is an AI agent?</h2>
-        <p class="lesson-lead">
-          An AI agent is a system that pursues a <strong>goal</strong> over multiple steps.
-          It does not just generate one reply — it perceives its environment, plans,
-          acts with tools, observes what happened, and repeats until the goal is
-          reached, it is blocked, or a human needs to approve the next move.
-        </p>
-      </div>
-
-      <div class="agent-anatomy" aria-label="The four parts of an AI agent">
-        <article><span>01</span><h3>Goal</h3><p>A clear outcome, plus limits: budget, time, permissions, and what must never happen.</p></article>
-        <article><span>02</span><h3>Brain</h3><p>Usually an LLM that reasons about the goal, the current state, and the next best step.</p></article>
-        <article><span>03</span><h3>Tools</h3><p>Search, code, files, APIs, calendars, browsers — the hands that change the real world.</p></article>
-        <article><span>04</span><h3>Memory</h3><p>What it has seen and tried, so each loop is smarter than the last instead of starting over.</p></article>
-      </div>
-
-      <div class="demo-card">
-        <div class="demo-copy">
-          <p class="eyebrow">INTERACTIVE DEMO</p>
-          <h3>Run the agent loop yourself</h3>
-          <p>Pick a mission, then step through the loop. Notice the key idea:
-          the agent never plans everything perfectly up front — it <em>observes
-          reality after every action</em> and re-plans.</p>
-          <div class="scenario-picker" role="group" aria-label="Choose a mission">
-            <button type="button" class="scenario is-active" data-scenario="0" aria-pressed="true">Research a topic</button>
-            <button type="button" class="scenario" data-scenario="1" aria-pressed="false">Fix a failing test</button>
-            <button type="button" class="scenario" data-scenario="2" aria-pressed="false">Book a study session</button>
+          <div class="hero-actions">
+            <a class="btn btn-primary" id="hero-primary-cta" href="#lab">
+              Start Learning <span aria-hidden="true">→</span>
+            </a>
+            <a class="btn btn-secondary" href="#roadmap">Explore Roadmap</a>
           </div>
-          <p class="mission-goal"><strong>Goal:</strong> <span id="mission-goal"></span></p>
-          <div class="demo-controls">
-            <button type="button" class="button primary" id="loop-next">Next step →</button>
-            <button type="button" class="button ghost" id="loop-auto" aria-pressed="false">Auto-play</button>
-            <button type="button" class="button ghost" id="loop-reset">Reset</button>
-          </div>
-          <p class="demo-hint">Keyboard: focus “Next step” and press Enter. The log below is announced to screen readers.</p>
+
+          <a class="published-indicator" href="#lab">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span class="mono indicator-tag">PUBLISHED</span>
+            <span class="indicator-text" id="hero-published-day">Day 001 of 365 · What makes AI agentic?</span>
+          </a>
         </div>
 
-        <div class="demo-stage">
-          <ol class="loop-steps" aria-label="Agent loop stages">
-            <li data-stage="perceive"><span>👁</span>Perceive</li>
-            <li data-stage="plan"><span>🧭</span>Plan</li>
-            <li data-stage="act"><span>🛠</span>Act</li>
-            <li data-stage="observe"><span>🔍</span>Observe</li>
-          </ol>
-          <div class="loop-progress" aria-hidden="true"><i id="loop-progress-bar"></i></div>
-          <div class="loop-log" id="loop-log" aria-live="polite" aria-label="Agent loop log">
-            <p class="log-empty">Press “Next step” to start the loop.</p>
+        <div class="hero-visual">
+          <canvas
+            id="hero-neural-canvas"
+            role="img"
+            aria-label="Interactive 3D neural intelligence network with luminous cyan and violet nodes"
+          ></canvas>
+          <p class="hero-visual-hint mono">DRAG OR CLICK NODE TO PROPAGATE SIGNAL</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEARNING JOURNEY PROGRESS -->
+    <section class="overview-section" id="overview" aria-labelledby="overview-heading">
+      <div class="container">
+        <div class="overview-panel reveal">
+          <div class="overview-top">
+            <div>
+              <p class="eyebrow mono" id="overview-heading">JOURNEY TELEMETRY</p>
+              <h2 class="overview-title">365 days of structured engineering, published one day at a time.</h2>
+            </div>
+            <a class="btn btn-secondary btn-sm" id="overview-continue-btn" href="#lab" hidden>Continue Day 001 →</a>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-item">
+              <span class="metric-label mono">CURRENT PUBLICATION</span>
+              <strong class="metric-value mono" id="metric-published-day">Day 001</strong>
+              <span class="metric-note">Latest verified release</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label mono">PUBLISHED LESSONS</span>
+              <strong class="metric-value mono" id="metric-published-lessons">1 / 365</strong>
+              <span class="metric-note">Derived from curriculum index</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label mono">LEARNING TRACKS</span>
+              <strong class="metric-value mono" id="metric-tracks-count">5</strong>
+              <span class="metric-note">Connected frontier disciplines</span>
+            </div>
+            <div class="metric-item metric-personal">
+              <span class="metric-label mono">YOUR PROGRESS</span>
+              <strong class="metric-value mono" id="metric-personal-progress">0 / 1</strong>
+              <span class="metric-note" id="metric-personal-detail">Mark a lesson complete to track progress</span>
+            </div>
+          </div>
+
+          <div class="journey-bar-wrap">
+            <div class="journey-bar-header">
+              <span class="mono">7-PHASE CURRICULUM TIMELINE (DAYS 001–365)</span>
+              <span class="mono">PHASE 01 ACTIVE</span>
+            </div>
+            <div class="journey-segments" id="journey-segments" role="img" aria-label="Segmented 365-day curriculum progress across 7 phases"></div>
           </div>
         </div>
       </div>
+    </section>
 
-      <div class="lesson-check">
-        <h3>Check yourself</h3>
-        <p>Which one is an <em>agent</em>, not just a chatbot?</p>
-        <div class="quiz" role="group" aria-label="Quiz options">
-          <button type="button" class="quiz-option" data-correct="false">It writes a poem about robots in one reply.</button>
-          <button type="button" class="quiz-option" data-correct="true">It researches flights, compares prices, asks before paying, then books and verifies the confirmation.</button>
-          <button type="button" class="quiz-option" data-correct="false">It translates one sentence into Japanese.</button>
+    <!-- LEARNING TRACKS -->
+    <section class="section" id="tracks" aria-labelledby="tracks-heading">
+      <div class="container">
+        <div class="section-header reveal">
+          <p class="eyebrow mono">CURRICULUM ARCHITECTURE</p>
+          <h2 id="tracks-heading">Explore the frontiers.</h2>
+          <p class="section-lead">Five disciplines. One connected learning journey.</p>
         </div>
-        <p class="quiz-feedback" id="quiz-feedback" aria-live="polite"></p>
-        <p class="lesson-takeaway"><strong>Takeaway:</strong> Chatbot = one response. Agent = goal + loop + tools + verification.
-        Tomorrow (Day 003): tokens &amp; context windows — the fuel and the memory limit of every LLM.</p>
+
+        <div class="tracks-bento" id="tracks-bento"></div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE 365-DAY ROADMAP -->
+    <section class="section" id="roadmap" aria-labelledby="roadmap-heading">
+      <div class="container">
+        <div class="section-header roadmap-header reveal">
+          <div>
+            <p class="eyebrow mono">365-DAY CURRICULUM MAP</p>
+            <h2 id="roadmap-heading">From first principles to frontier systems.</h2>
+            <p class="section-lead">
+              Explore all seven learning phases. Published lessons are immediately accessible; upcoming phases are transparently scheduled.
+            </p>
+          </div>
+          <div class="roadmap-filters" id="roadmap-filters" role="group" aria-label="Filter roadmap phases"></div>
+        </div>
+
+        <div class="roadmap-timeline" id="roadmap-timeline"></div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE LEARNING LAB -->
+    <section class="section lab-section" id="lab" aria-labelledby="lab-heading">
+      <div class="container">
+        <div class="section-header reveal">
+          <p class="eyebrow mono">INTERACTIVE LEARNING LAB</p>
+          <h2 id="lab-heading">Hands-on daily lessons.</h2>
+          <p class="section-lead">
+            Every published day combines systems thinking, interactive simulation, runnable patterns, and self-verification.
+          </p>
+        </div>
+
+        <div class="lesson-shell reveal" id="lesson-container"></div>
       </div>
     </section>
   </main>
 
-  <footer>
-    <p>Built in public by <a href="https://github.com/tt25304025-dev">Thushan Rathnayaka</a>.</p>
-    <p>One genuine improvement. Every day. For 365 days.</p>
+  <footer class="site-footer">
+    <div class="footer-constellation" aria-hidden="true">
+      <svg viewBox="0 0 1200 60" preserveAspectRatio="none">
+        <line x1="0" y1="30" x2="1200" y2="30" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+        <circle cx="180" cy="30" r="2.5" fill="#38D9FF" fill-opacity="0.6"/>
+        <circle cx="460" cy="30" r="2.5" fill="#8B7CFF" fill-opacity="0.6"/>
+        <circle cx="760" cy="30" r="2.5" fill="#34D399" fill-opacity="0.6"/>
+        <circle cx="1020" cy="30" r="2.5" fill="#38D9FF" fill-opacity="0.6"/>
+      </svg>
+    </div>
+
+    <div class="container footer-grid">
+      <div class="footer-brand-col">
+        <a class="brand" href="#top">
+          <svg class="brand-logo" width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect x="1.5" y="1.5" width="61" height="61" rx="12.5" fill="#0B1019" stroke="#38D9FF" stroke-opacity="0.35" stroke-width="1.5"/>
+            <path d="M17 46V18L35 46V18" stroke="#38D9FF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M35 18H47M35 32H44" stroke="#8B7CFF" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="17" cy="18" r="3.2" fill="#38D9FF"/>
+            <circle cx="35" cy="18" r="3.2" fill="#F1F5F9"/>
+            <circle cx="47" cy="18" r="3" fill="#8B7CFF"/>
+          </svg>
+          <span class="brand-wordmark">NEURAL FRONTIER</span>
+        </a>
+        <p class="footer-mission">
+          An open-source 365-day learning laboratory for agentic AI, LLM engineering, data science, supercomputing, and quantum computing.
+        </p>
+        <p class="footer-closing">One day. One discovery. Every day.</p>
+      </div>
+
+      <div class="footer-links-col">
+        <h3 class="mono footer-col-title">LEARNING TRACKS</h3>
+        <ul>
+          <li><a href="#tracks">01 · Agentic AI</a></li>
+          <li><a href="#tracks">02 · LLM Engineering</a></li>
+          <li><a href="#tracks">03 · Data Science</a></li>
+          <li><a href="#tracks">04 · Supercomputing</a></li>
+          <li><a href="#tracks">05 · Quantum Computing</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-links-col">
+        <h3 class="mono footer-col-title">PLATFORM</h3>
+        <ul>
+          <li><a href="#overview">Journey Overview</a></li>
+          <li><a href="#roadmap">365-Day Roadmap</a></li>
+          <li><a href="#lab">Interactive Lab</a></li>
+          <li><a href="https://github.com/tt25304025-dev/neural-frontier" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
+          <li><a href="https://github.com/tt25304025-dev/neural-frontier/blob/main/README.md" target="_blank" rel="noopener noreferrer">Contribute &amp; Build Log</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-top-col">
+        <a class="btn btn-secondary btn-sm" href="#top" aria-label="Back to top">Back to top ↑</a>
+        <p class="footer-credit">
+          Built in public by <a href="https://github.com/tt25304025-dev" target="_blank" rel="noopener noreferrer">Thushan Rathnayaka</a>.
+        </p>
+      </div>
+    </div>
   </footer>
-  <script src="script.js"></script>
+
+  <script type="module" src="script.js"></script>
 </body>
 </html>
