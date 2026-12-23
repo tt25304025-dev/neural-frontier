@@ -1,169 +1,153 @@
-/**
- * Neural Frontier — Main Application Coordinator
- */
+const missionStart = new Date('2026-12-23T00:00:00Z');
+const today = new Date();
+const elapsedDays = Math.floor((today - missionStart) / 86400000) + 1;
+const missionDay = Math.min(365, Math.max(1, elapsedDays));
 
-import { TRACKS } from './data/lessons.js';
-import { initHeroNeuralCanvas, initTrackVisualizations } from './js/visualizations.js';
-import { initRoadmap } from './js/roadmap.js';
-import { initLearningSystem } from './js/learning.js';
-
-function renderTracks(onExploreTrack) {
-  const container = document.getElementById('tracks-bento');
-  if (!container) return;
-
-  container.innerHTML = TRACKS.map((track) => {
-    return `
-      <article
-        class="track-card ${track.featured ? 'is-featured' : ''} accent-${track.accentName}"
-        tabindex="0"
-        data-track-id="${track.id}"
-      >
-        <div class="track-card-top">
-          <div class="track-meta">
-            <span class="mono track-num">${track.number}</span>
-            <span class="mono track-range">${track.phaseRange}</span>
-          </div>
-          <h3>${track.title}</h3>
-          <p class="track-tagline">${track.tagline}</p>
-        </div>
-
-        <div class="track-viz-wrap" aria-hidden="true">
-          <canvas data-track-viz="${track.vizType}"></canvas>
-        </div>
-
-        <div class="track-card-body">
-          <p class="track-desc">${track.description}</p>
-          <p class="track-detail">${track.detail}</p>
-          <ul class="track-topics" aria-label="${track.title} topics">
-            ${track.topics.map((topic) => `<li class="mono">${topic}</li>`).join('')}
-          </ul>
-        </div>
-
-        <div class="track-card-footer">
-          <button type="button" class="track-explore-btn" data-explore-track="${track.id}">
-            Inspect in Roadmap <span aria-hidden="true">→</span>
-          </button>
-        </div>
-      </article>
-    `;
-  }).join('');
-
-  container.querySelectorAll('[data-explore-track]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const trackId = btn.getAttribute('data-explore-track');
-      if (onExploreTrack) onExploreTrack(trackId);
-    });
-  });
+const progress = document.querySelector('.progress i');
+if (progress) {
+  progress.style.width = `${(missionDay / 365) * 100}%`;
 }
 
-function initNavigation() {
-  const header = document.getElementById('site-header');
-  const menuBtn = document.getElementById('mobile-menu-btn');
-  const drawer = document.getElementById('mobile-drawer');
-  const navLinks = document.querySelectorAll('[data-nav-target]');
-
-  function updateHeaderScroll() {
-    if (!header) return;
-    header.classList.toggle('is-scrolled', window.scrollY > 24);
-  }
-
-  window.addEventListener('scroll', updateHeaderScroll, { passive: true });
-  updateHeaderScroll();
-
-  function setDrawerOpen(open) {
-    if (!menuBtn || !drawer) return;
-    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    menuBtn.classList.toggle('is-open', open);
-    drawer.hidden = !open;
-  }
-
-  if (menuBtn && drawer) {
-    menuBtn.addEventListener('click', () => {
-      const isOpen = menuBtn.getAttribute('aria-expanded') === 'true';
-      setDrawerOpen(!isOpen);
-    });
-
-    drawer.querySelectorAll('a').forEach((link) => {
-      link.addEventListener('click', () => setDrawerOpen(false));
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') setDrawerOpen(false);
-    });
-  }
-
-  // Active section indicator
-  if ('IntersectionObserver' in window) {
-    const sections = ['overview', 'tracks', 'roadmap', 'lab']
-      .map((id) => document.getElementById(id))
-      .filter(Boolean);
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const id = entry.target.id;
-            navLinks.forEach((link) => {
-              link.classList.toggle('is-active', link.getAttribute('data-nav-target') === id);
-            });
-          }
-        });
-      },
-      { rootMargin: '-35% 0px -50% 0px', threshold: 0.01 }
-    );
-
-    sections.forEach((sec) => observer.observe(sec));
-  }
+const missionLabel = document.querySelector('.mission-card strong');
+if (missionLabel) {
+  missionLabel.textContent = `Day ${String(missionDay).padStart(3, '0')} / 365`;
 }
 
-function initScrollReveals() {
-  const els = document.querySelectorAll('.reveal');
-  if (!els.length) return;
+/* Day 002 — interactive agent-loop demo */
+const agentScenarios = [
+  {
+    goal: 'Summarise what “context window” means, with sources.',
+    steps: [
+      ['perceive', 'The goal is vague: which model? how deep? The agent notes the ambiguity instead of guessing silently.'],
+      ['plan', 'Plan: search trusted docs → read the best two → compare definitions → write a short summary with links.'],
+      ['act', 'Tool call: web search for “LLM context window definition”.'],
+      ['observe', 'Results mix marketing pages with real docs. Observation: filter to primary sources, then re-plan.'],
+      ['plan', 'Re-plan: open the two most authoritative pages and extract the exact definitions.'],
+      ['act', 'Tool call: fetch both pages and pull the relevant sections.'],
+      ['observe', 'Both agree: it is the maximum tokens the model can consider at once. Evidence is consistent.'],
+      ['act', 'Writes the summary, cites both sources, and marks the goal complete only after checking every claim has a source.']
+    ]
+  },
+  {
+    goal: 'Make the failing login test pass without breaking other tests.',
+    steps: [
+      ['perceive', 'Reads the test failure: “expected 200, got 401” on the login endpoint.'],
+      ['plan', 'Plan: reproduce locally → inspect the auth code path → fix the smallest cause → run the full suite.'],
+      ['act', 'Tool call: run the single failing test to reproduce it.'],
+      ['observe', 'Reproduced. The token expiry check uses seconds where the test sends milliseconds.'],
+      ['plan', 'Re-plan: fix the unit conversion only — no broad refactor, lower risk.'],
+      ['act', 'Tool call: edit the expiry comparison and re-run the login test.'],
+      ['observe', 'Login test passes. But one session test now fails — the loop is not done yet.'],
+      ['act', 'Adjusts the shared helper, runs the whole suite: all green. Goal verified, not assumed.']
+    ]
+  },
+  {
+    goal: 'Book a 90-minute study session tomorrow when I am free.',
+    steps: [
+      ['perceive', 'Checks the calendar: classes until 15:00, free after 16:00, gym at 19:00.'],
+      ['plan', 'Plan: propose 16:30–18:00, create the event, then verify it saved.'],
+      ['act', 'Tool call: create calendar event “Deep study — Neural Frontier”.'],
+      ['observe', 'The calendar returns a conflict warning: a hidden recurring event overlaps 17:30.'],
+      ['plan', 'Re-plan instead of forcing it: move to 16:00–17:30 and keep the gym buffer.'],
+      ['act', 'Tool call: update the event to the new time.'],
+      ['observe', 'Saved with no conflict. Reads the event back to confirm the exact time.'],
+      ['act', 'Reports the booked time to the human. Acting, observing, and verifying — that is the loop.']
+    ]
+  }
+];
 
-  const reduced =
-    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduced || !('IntersectionObserver' in window)) {
-    els.forEach((el) => el.classList.add('is-visible'));
-    return;
+const loopLog = document.querySelector('#loop-log');
+if (loopLog) {
+  const goalEl = document.querySelector('#mission-goal');
+  const nextBtn = document.querySelector('#loop-next');
+  const autoBtn = document.querySelector('#loop-auto');
+  const resetBtn = document.querySelector('#loop-reset');
+  const bar = document.querySelector('#loop-progress-bar');
+  const stageEls = [...document.querySelectorAll('.loop-steps li')];
+  const scenarioBtns = [...document.querySelectorAll('.scenario')];
+  let scenarioIndex = 0;
+  let stepIndex = 0;
+  let autoTimer = null;
+
+  const stageLabel = { perceive: '👁 Perceive', plan: '🧭 Plan', act: '🛠 Act', observe: '🔍 Observe' };
+
+  function stopAuto() {
+    if (autoTimer) clearInterval(autoTimer);
+    autoTimer = null;
+    autoBtn.textContent = 'Auto-play';
+    autoBtn.setAttribute('aria-pressed', 'false');
   }
 
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.08 }
-  );
+  function renderReset() {
+    stopAuto();
+    stepIndex = 0;
+    goalEl.textContent = agentScenarios[scenarioIndex].goal;
+    loopLog.innerHTML = '<p class="log-empty">Press “Next step” to start the loop.</p>';
+    bar.style.width = '0%';
+    stageEls.forEach((el) => el.classList.remove('is-active', 'is-done'));
+    nextBtn.disabled = false;
+    nextBtn.textContent = 'Next step →';
+  }
 
-  els.forEach((el) => observer.observe(el));
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  initNavigation();
-  initScrollReveals();
-
-  let roadmapApi = null;
-  const learningApi = initLearningSystem({
-    onProgressChange: () => {
-      if (roadmapApi) roadmapApi.refresh();
+  function advance() {
+    const steps = agentScenarios[scenarioIndex].steps;
+    if (stepIndex >= steps.length) { stopAuto(); return; }
+    if (stepIndex === 0) loopLog.innerHTML = '';
+    const [stage, text] = steps[stepIndex];
+    stageEls.forEach((el) => {
+      el.classList.toggle('is-active', el.dataset.stage === stage);
+      if (el.dataset.stage === stage) el.classList.add('is-done');
+    });
+    const entry = document.createElement('p');
+    const label = document.createElement('span');
+    label.className = 'log-stage';
+    label.textContent = `Step ${stepIndex + 1} · ${stageLabel[stage]} — `;
+    entry.append(label, document.createTextNode(text));
+    loopLog.append(entry);
+    loopLog.scrollTop = loopLog.scrollHeight;
+    stepIndex += 1;
+    bar.style.width = `${(stepIndex / steps.length) * 100}%`;
+    if (stepIndex >= steps.length) {
+      const done = document.createElement('p');
+      done.className = 'log-done';
+      done.textContent = '✓ Goal reached and verified. Loop complete — pick another mission or reset.';
+      loopLog.append(done);
+      loopLog.scrollTop = loopLog.scrollHeight;
+      nextBtn.disabled = true;
+      nextBtn.textContent = 'Loop complete ✓';
+      stopAuto();
     }
-  });
+  }
 
-  renderTracks((trackId) => {
-    if (roadmapApi) roadmapApi.filterByTrack(trackId);
-    const roadmapEl = document.getElementById('roadmap');
-    if (roadmapEl) roadmapEl.scrollIntoView({ behavior: 'smooth' });
+  nextBtn.addEventListener('click', advance);
+  resetBtn.addEventListener('click', renderReset);
+  autoBtn.addEventListener('click', () => {
+    if (autoTimer) { stopAuto(); return; }
+    autoBtn.textContent = 'Pause';
+    autoBtn.setAttribute('aria-pressed', 'true');
+    advance();
+    autoTimer = setInterval(advance, 1600);
   });
+  scenarioBtns.forEach((btn) => btn.addEventListener('click', () => {
+    scenarioIndex = Number(btn.dataset.scenario);
+    scenarioBtns.forEach((b) => {
+      b.classList.toggle('is-active', b === btn);
+      b.setAttribute('aria-pressed', String(b === btn));
+    });
+    renderReset();
+  }));
+  renderReset();
+}
 
-  roadmapApi = initRoadmap({
-    getCompletedDays: learningApi.getCompletedDays,
-    onSelectLesson: (day) => learningApi.openDay(day)
+/* Day 002 — self-check quiz */
+const quizFeedback = document.querySelector('#quiz-feedback');
+document.querySelectorAll('.quiz-option').forEach((option) => {
+  option.addEventListener('click', () => {
+    const correct = option.dataset.correct === 'true';
+    document.querySelectorAll('.quiz-option').forEach((o) => o.classList.remove('is-correct', 'is-wrong'));
+    option.classList.add(correct ? 'is-correct' : 'is-wrong');
+    quizFeedback.textContent = correct
+      ? '✓ Correct — goal, multiple steps, tools, a human approval gate, and verification. That is an agent.'
+      : '✗ Not quite — that is a single response with no goal loop, tools, or verification. Try again.';
   });
-
-  initHeroNeuralCanvas(document.getElementById('hero-neural-canvas'));
-  initTrackVisualizations();
 });

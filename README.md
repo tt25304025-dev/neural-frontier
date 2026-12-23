@@ -52,6 +52,15 @@ No empty commits. No dummy changes. The contribution graph is the side effect; t
 - Added the first lesson: **What makes AI “agentic”?**
 - Added responsive HTML/CSS and a live mission-day progress script.
 
+### Day 002 — What is an AI agent? (landed early, 2026-12-23)
+
+- Added the Day 002 Foundations lesson: goal, brain, tools, and memory — the four parts of an AI agent.
+- Added an interactive agent-loop demo (perceive → plan → act → observe) with three missions:
+  researching a topic, fixing a failing test, and booking a study session.
+- Demo includes step/auto-play/reset controls, a progress bar, a screen-reader-announced log,
+  visible keyboard focus, and reduced-motion support.
+- Added a self-check quiz: agent vs chatbot.
+
 ## Tech stack
 
 - HTML5
