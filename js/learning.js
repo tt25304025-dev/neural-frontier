@@ -1,0 +1,494 @@
+/**
+ * Neural Frontier — Daily Learning Engine & Interactive Agent Lab
+ *
+ * Handles:
+ * - Safe localStorage persistence for learner progress
+ * - Journey Progress overview metrics (strictly separating published vs learner progress)
+ * - Reusable Daily Lesson renderer (Day 001 and future Day 002+ entries)
+ * - Interactive Agent Loop Simulation (Goal -> Observe -> Reason -> Act -> Evaluate -> Repeat)
+ */
+
+import {
+  AGENT_SIMULATION_STEPS,
+  LESSONS,
+  ROADMAP_PHASES,
+  TOTAL_JOURNEY_DAYS,
+  TRACKS
+} from '../data/lessons.js';
+
+const STORAGE_KEY = 'neural_frontier_progress_v1';
+
+function readStorage() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { completedDays: [], lastDay: 1 };
+    const parsed = JSON.parse(raw);
+    return {
+      completedDays: Array.isArray(parsed.completedDays) ? parsed.completedDays : [],
+      lastDay: typeof parsed.lastDay === 'number' ? parsed.lastDay : 1
+    };
+  } catch {
+    return { completedDays: [], lastDay: 1 };
+  }
+}
+
+function writeStorage(state) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Gracefully degrade when localStorage is unavailable or blocked
+  }
+}
+
+export function initLearningSystem({ onProgressChange } = {}) {
+  const storageState = readStorage();
+  const completedDays = new Set(storageState.completedDays);
+  const publishedLessons = LESSONS.filter((l) => l.published).sort((a, b) => a.day - b.day);
+  const latestLesson = publishedLessons[publishedLessons.length - 1] || LESSONS[0];
+  let activeDay = publishedLessons.some((l) => l.day === storageState.lastDay)
+    ? storageState.lastDay
+    : latestLesson.day;
+
+  function persist() {
+    writeStorage({
+      completedDays: Array.from(completedDays),
+      lastDay: activeDay
+    });
+  }
+
+  function updateJourneyOverview() {
+    const publishedCount = publishedLessons.length;
+    const completedCount = publishedLessons.filter((l) => completedDays.has(l.day)).length;
+    const latestDayStr = String(latestLesson.day).padStart(3, '0');
+
+    // Hero published day indicator
+    const heroDayBadge = document.getElementById('hero-published-day');
+    if (heroDayBadge) {
+      heroDayBadge.textContent = `Day ${latestDayStr} of ${TOTAL_JOURNEY_DAYS} · ${latestLesson.title}`;
+    }
+
+    // Continue learning CTA state when progress exists
+    const hasProgress = completedCount > 0;
+    const heroPrimaryCta = document.getElementById('hero-primary-cta');
+    const navPrimaryCta = document.getElementById('nav-primary-cta');
+    const continueBtn = document.getElementById('overview-continue-btn');
+
+    if (heroPrimaryCta) {
+      heroPrimaryCta.innerHTML = hasProgress
+        ? 'Continue Learning <span aria-hidden="true">→</span>'
+        : 'Start Learning <span aria-hidden="true">→</span>';
+    }
+    if (navPrimaryCta) {
+      navPrimaryCta.textContent = hasProgress ? 'Continue Learning' : 'Start Learning';
+    }
+    if (continueBtn) {
+      continueBtn.hidden = !hasProgress;
+      continueBtn.textContent = `Continue Day ${String(activeDay).padStart(3, '0')} →`;
+    }
+
+    // Overview metrics (strictly derived from actual content)
+    const elPublishedDay = document.getElementById('metric-published-day');
+    const elPublishedCount = document.getElementById('metric-published-lessons');
+    const elTracksCount = document.getElementById('metric-tracks-count');
+    const elPersonalProgress = document.getElementById('metric-personal-progress');
+    const elPersonalDetail = document.getElementById('metric-personal-detail');
+
+    if (elPublishedDay) elPublishedDay.textContent = `Day ${latestDayStr}`;
+    if (elPublishedCount) elPublishedCount.textContent = `${publishedCount} / ${TOTAL_JOURNEY_DAYS}`;
+    if (elTracksCount) elTracksCount.textContent = `${TRACKS.length}`;
+    if (elPersonalProgress) {
+      elPersonalProgress.textContent = `${completedCount} / ${publishedCount}`;
+    }
+    if (elPersonalDetail) {
+      elPersonalDetail.textContent =
+        completedCount > 0
+          ? 'Saved locally in your browser'
+          : 'Mark a lesson complete to track progress';
+    }
+
+    // Segmented 7-phase journey bar
+    const segContainer = document.getElementById('journey-segments');
+    if (segContainer) {
+      segContainer.innerHTML = ROADMAP_PHASES.map((phase) => {
+        const span = phase.dayEnd - phase.dayStart + 1;
+        const widthPct = (span / TOTAL_JOURNEY_DAYS) * 100;
+        const phasePublished = publishedLessons.filter(
+          (l) => l.day >= phase.dayStart && l.day <= phase.dayEnd
+        ).length;
+        const fillPct = Math.round((phasePublished / span) * 100);
+        const isActivePhase = phasePublished > 0;
+        return `
+          <div
+            class="journey-segment ${isActivePhase ? 'has-published' : ''}"
+            style="width: ${widthPct.toFixed(2)}%"
+            title="Phase ${phase.number}: ${phase.title} (Days ${phase.dayStart}–${phase.dayEnd}) · ${phasePublished} published"
+          >
+            <div class="segment-track">
+              <div class="segment-fill" style="width: ${Math.max(phasePublished > 0 ? 12 : 0, fillPct)}%"></div>
+            </div>
+            <span class="segment-label">${phase.number}</span>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  function renderLesson(dayNumber) {
+    const lesson = publishedLessons.find((l) => l.day === dayNumber) || latestLesson;
+    activeDay = lesson.day;
+    persist();
+
+    const container = document.getElementById('lesson-container');
+    if (!container) return;
+
+    const isCompleted = completedDays.has(lesson.day);
+    const currentIndex = publishedLessons.findIndex((l) => l.day === lesson.day);
+    const prevLesson = currentIndex > 0 ? publishedLessons[currentIndex - 1] : null;
+    const nextLesson =
+      currentIndex < publishedLessons.length - 1 ? publishedLessons[currentIndex + 1] : null;
+
+    container.innerHTML = `
+      <header class="lesson-header">
+        <div class="lesson-header-meta">
+          <span class="mono lesson-day-badge">DAY ${String(lesson.day).padStart(3, '0')} / ${TOTAL_JOURNEY_DAYS}</span>
+          <span class="lesson-track-label">${lesson.trackLabel}</span>
+          <span class="mono lesson-reading-time">${lesson.readingTime}</span>
+        </div>
+        <div class="lesson-header-main">
+          <div>
+            <h2>${lesson.title}</h2>
+            <p class="lesson-summary">${lesson.summary}</p>
+          </div>
+          <button
+            type="button"
+            class="btn ${isCompleted ? 'btn-success' : 'btn-secondary'}"
+            id="toggle-complete-btn"
+            aria-pressed="${isCompleted}"
+          >
+            ${isCompleted ? '✓ Completed' : 'Mark as completed'}
+          </button>
+        </div>
+      </header>
+
+      <div class="lesson-body-grid">
+        <div class="lesson-main-col">
+          <section class="lesson-block" aria-label="Learning objectives">
+            <h3 class="block-eyebrow">Learning Objectives</h3>
+            <ul class="objectives-list">
+              ${lesson.objectives.map((obj) => `<li>${obj}</li>`).join('')}
+            </ul>
+          </section>
+
+          <section class="lesson-block" aria-label="Concept explanation">
+            <h3 class="block-eyebrow">Concept Breakdown</h3>
+            <div class="explanation-grid">
+              ${lesson.explanation
+                .map(
+                  (sec) => `
+                <div class="explanation-card">
+                  <h4>${sec.heading}</h4>
+                  <p>${sec.body}</p>
+                </div>`
+                )
+                .join('')}
+            </div>
+          </section>
+
+          <section class="lesson-block simulator-block" aria-label="Interactive AI Agent Loop Simulation">
+            <div class="simulator-header">
+              <div>
+                <h3 class="block-eyebrow">Interactive Simulation · Agent Control Loop</h3>
+                <p class="simulator-subtitle">
+                  Step through how an autonomous research assistant executes a real task without external API calls.
+                </p>
+              </div>
+              <span class="sim-badge">SIMULATED · NO API KEY REQUIRED</span>
+            </div>
+
+            <div class="agent-loop-diagram" role="tablist" aria-label="Agent loop stages">
+              ${AGENT_SIMULATION_STEPS.map(
+                (st, idx) => `
+                <button
+                  type="button"
+                  role="tab"
+                  class="loop-node ${idx === 0 ? 'is-active' : ''}"
+                  data-sim-step="${idx}"
+                  aria-selected="${idx === 0 ? 'true' : 'false'}"
+                >
+                  <span class="loop-node-idx mono">0${idx + 1}</span>
+                  <span class="loop-node-name">${st.label}</span>
+                  <span class="loop-node-short">${st.short}</span>
+                </button>`
+              ).join('')}
+            </div>
+
+            <div class="simulator-controls">
+              <div class="sim-btn-group">
+                <button type="button" class="btn btn-primary btn-sm" id="sim-run-btn">Run simulation</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="sim-pause-btn" disabled>Pause</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="sim-next-btn">Next step</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="sim-reset-btn">Reset</button>
+              </div>
+              <div class="sim-progress-meta mono" id="sim-progress-label">Step 1 of ${AGENT_SIMULATION_STEPS.length}</div>
+            </div>
+
+            <div class="sim-progress-track" aria-hidden="true">
+              <div class="sim-progress-fill" id="sim-progress-fill" style="width: ${(1 / AGENT_SIMULATION_STEPS.length) * 100}%"></div>
+            </div>
+
+            <div class="simulator-inspector" aria-live="polite">
+              <div class="inspector-stage">
+                <h4 id="sim-step-title"></h4>
+                <p id="sim-step-desc"></p>
+                <div class="inspector-task-box">
+                  <span class="mono label">AGENT CONTEXT</span>
+                  <p id="sim-task-state"></p>
+                </div>
+              </div>
+              <div class="inspector-terminal">
+                <div class="terminal-bar">
+                  <span class="mono">runtime-trace.log</span>
+                  <span class="mono terminal-status">LOCAL SANDBOX</span>
+                </div>
+                <pre><code id="sim-tool-call"></code></pre>
+                <div class="terminal-output" id="sim-sample-output"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="lesson-block" aria-label="Practical example and code">
+            <h3 class="block-eyebrow">Practical Example</h3>
+            <div class="practical-box">
+              <h4>${lesson.practicalExample.title}</h4>
+              <p>${lesson.practicalExample.context}</p>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-panel-header">
+                <span class="mono">${lesson.codeExample.filename}</span>
+                <button type="button" class="copy-code-btn mono" id="copy-code-btn">Copy code</button>
+              </div>
+              <pre><code>${escapeHtml(lesson.codeExample.code)}</code></pre>
+            </div>
+          </section>
+        </div>
+
+        <aside class="lesson-side-col">
+          <div class="side-card challenge-card">
+            <h3 class="block-eyebrow">Mini Challenge</h3>
+            <p class="challenge-question">${lesson.challenge.question}</p>
+            <div class="challenge-options" role="radiogroup" aria-label="Mini challenge options">
+              ${lesson.challenge.options
+                .map(
+                  (opt) => `
+                <button
+                  type="button"
+                  class="challenge-option"
+                  data-challenge-opt="${opt.id}"
+                >
+                  <span class="mono opt-key">${opt.id.toUpperCase()}</span>
+                  <span>${opt.label}</span>
+                </button>`
+                )
+                .join('')}
+            </div>
+            <div class="challenge-feedback" id="challenge-feedback" aria-live="polite" hidden></div>
+          </div>
+
+          <div class="side-card takeaways-card">
+            <h3 class="block-eyebrow">Key Takeaways</h3>
+            <ul class="takeaways-list">
+              ${lesson.takeaways.map((t) => `<li>${t}</li>`).join('')}
+            </ul>
+          </div>
+        </aside>
+      </div>
+
+      <nav class="lesson-pagination" aria-label="Lesson navigation">
+        ${
+          prevLesson
+            ? `<button type="button" class="page-nav-btn" data-goto-day="${prevLesson.day}">← Day ${String(prevLesson.day).padStart(3, '0')}: ${prevLesson.title}</button>`
+            : `<span class="page-nav-muted">Start of 365-day journey</span>`
+        }
+        ${
+          nextLesson
+            ? `<button type="button" class="page-nav-btn" data-goto-day="${nextLesson.day}">Day ${String(nextLesson.day).padStart(3, '0')}: ${nextLesson.title} →</button>`
+            : `<span class="page-nav-muted">Day ${String(lesson.day + 1).padStart(3, '0')} — Upcoming tomorrow</span>`
+        }
+      </nav>
+    `;
+
+    bindLessonInteractions(lesson);
+    initAgentSimulator();
+  }
+
+  function bindLessonInteractions(lesson) {
+    const completeBtn = document.getElementById('toggle-complete-btn');
+    if (completeBtn) {
+      completeBtn.addEventListener('click', () => {
+        if (completedDays.has(lesson.day)) {
+          completedDays.delete(lesson.day);
+        } else {
+          completedDays.add(lesson.day);
+        }
+        persist();
+        updateJourneyOverview();
+        renderLesson(lesson.day);
+        if (onProgressChange) onProgressChange();
+      });
+    }
+
+    const copyBtn = document.getElementById('copy-code-btn');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(lesson.codeExample.code);
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => {
+            copyBtn.textContent = 'Copy code';
+          }, 1800);
+        } catch {
+          copyBtn.textContent = 'Copy unavailable';
+        }
+      });
+    }
+
+    const feedbackEl = document.getElementById('challenge-feedback');
+    document.querySelectorAll('[data-challenge-opt]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const optId = btn.getAttribute('data-challenge-opt');
+        const selected = lesson.challenge.options.find((o) => o.id === optId);
+        if (!selected || !feedbackEl) return;
+
+        document.querySelectorAll('[data-challenge-opt]').forEach((b) => {
+          b.classList.remove('is-selected', 'is-correct', 'is-wrong');
+        });
+        btn.classList.add('is-selected', selected.correct ? 'is-correct' : 'is-wrong');
+
+        feedbackEl.hidden = false;
+        feedbackEl.className = `challenge-feedback ${selected.correct ? 'is-correct' : 'is-wrong'}`;
+        feedbackEl.textContent = selected.feedback;
+      });
+    });
+
+    document.querySelectorAll('[data-goto-day]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const day = Number(btn.getAttribute('data-goto-day'));
+        renderLesson(day);
+      });
+    });
+  }
+
+  let simTimer = null;
+
+  function initAgentSimulator() {
+    if (simTimer) {
+      clearInterval(simTimer);
+      simTimer = null;
+    }
+
+    let currentStep = 0;
+    const runBtn = document.getElementById('sim-run-btn');
+    const pauseBtn = document.getElementById('sim-pause-btn');
+    const nextBtn = document.getElementById('sim-next-btn');
+    const resetBtn = document.getElementById('sim-reset-btn');
+    const stepNodes = document.querySelectorAll('[data-sim-step]');
+
+    const titleEl = document.getElementById('sim-step-title');
+    const descEl = document.getElementById('sim-step-desc');
+    const taskEl = document.getElementById('sim-task-state');
+    const callEl = document.getElementById('sim-tool-call');
+    const outEl = document.getElementById('sim-sample-output');
+    const labelEl = document.getElementById('sim-progress-label');
+    const fillEl = document.getElementById('sim-progress-fill');
+
+    function renderStep(idx) {
+      currentStep = idx;
+      const step = AGENT_SIMULATION_STEPS[idx];
+      if (!step) return;
+
+      stepNodes.forEach((node, i) => {
+        const active = i === idx;
+        const done = i < idx;
+        node.classList.toggle('is-active', active);
+        node.classList.toggle('is-done', done);
+        node.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+
+      if (titleEl) titleEl.textContent = step.title;
+      if (descEl) descEl.textContent = step.description;
+      if (taskEl) taskEl.textContent = step.taskState;
+      if (callEl) callEl.textContent = step.toolCall;
+      if (outEl) outEl.textContent = step.sampleOutput;
+      if (labelEl) labelEl.textContent = `Step ${idx + 1} of ${AGENT_SIMULATION_STEPS.length}`;
+      if (fillEl) {
+        fillEl.style.width = `${((idx + 1) / AGENT_SIMULATION_STEPS.length) * 100}%`;
+      }
+    }
+
+    function pause() {
+      if (simTimer) {
+        clearInterval(simTimer);
+        simTimer = null;
+      }
+      if (runBtn) runBtn.disabled = false;
+      if (pauseBtn) pauseBtn.disabled = true;
+    }
+
+    function run() {
+      if (simTimer) return;
+      if (currentStep >= AGENT_SIMULATION_STEPS.length - 1) {
+        renderStep(0);
+      }
+      if (runBtn) runBtn.disabled = true;
+      if (pauseBtn) pauseBtn.disabled = false;
+
+      simTimer = setInterval(() => {
+        if (currentStep < AGENT_SIMULATION_STEPS.length - 1) {
+          renderStep(currentStep + 1);
+        } else {
+          pause();
+        }
+      }, 1700);
+    }
+
+    stepNodes.forEach((node) => {
+      node.addEventListener('click', () => {
+        pause();
+        renderStep(Number(node.getAttribute('data-sim-step')));
+      });
+    });
+
+    if (runBtn) runBtn.addEventListener('click', run);
+    if (pauseBtn) pauseBtn.addEventListener('click', pause);
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => {
+        pause();
+        renderStep((currentStep + 1) % AGENT_SIMULATION_STEPS.length);
+      });
+    }
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        pause();
+        renderStep(0);
+      });
+    }
+
+    renderStep(0);
+  }
+
+  updateJourneyOverview();
+  renderLesson(activeDay);
+
+  return {
+    getCompletedDays: () => completedDays,
+    openDay: (day) => renderLesson(day)
+  };
+}
+
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
