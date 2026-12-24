@@ -195,12 +195,12 @@ export function initLearningSystem({ onProgressChange } = {}) {
             </div>
           </section>
 
-          <section class="lesson-block simulator-block" aria-label="Interactive AI Agent Loop Simulation">
+          <section class="lesson-block simulator-block" aria-label="Interactive lesson simulation">
             <div class="simulator-header">
               <div>
-                <h3 class="block-eyebrow">Interactive Simulation · Agent Control Loop</h3>
+                <h3 class="block-eyebrow">${lesson.simulationTitle || 'Interactive Simulation · Agent Control Loop'}</h3>
                 <p class="simulator-subtitle">
-                  Step through how an autonomous research assistant executes a real task without external API calls.
+                  ${lesson.simulationSubtitle || 'Step through how an autonomous research assistant executes a real task without external API calls.'}
                 </p>
               </div>
               <span class="sim-badge">SIMULATED · NO API KEY REQUIRED</span>
@@ -256,6 +256,32 @@ export function initLearningSystem({ onProgressChange } = {}) {
               </div>
             </div>
           </section>
+
+          ${lesson.tokenWidget ? `
+          <section class="lesson-block token-widget" aria-label="Live token estimator">
+            <div class="simulator-header">
+              <div>
+                <h3 class="block-eyebrow">Try It · Live Token Estimator</h3>
+                <p class="simulator-subtitle">
+                  Type or paste text and watch the estimate update. This is a heuristic
+                  (English ≈ 4 characters per token; code and non-Latin scripts cost more) —
+                  a real tokenizer gives exact counts for a specific model.
+                </p>
+              </div>
+              <span class="sim-badge">RUNS LOCALLY · NOTHING IS SENT</span>
+            </div>
+            <label class="token-input-label" for="token-input">Your text</label>
+            <textarea id="token-input" class="token-input" rows="4" maxlength="20000"
+              placeholder="Neural Frontier builds agents step by step.">Neural Frontier builds agents step by step.</textarea>
+            <div class="token-stats" aria-live="polite">
+              <div class="token-stat"><span class="mono token-stat-value" id="token-count">–</span><span class="token-stat-label">est. tokens</span></div>
+              <div class="token-stat"><span class="mono token-stat-value" id="token-chars">–</span><span class="token-stat-label">characters</span></div>
+              <div class="token-stat"><span class="mono token-stat-value" id="token-words">–</span><span class="token-stat-label">words</span></div>
+              <div class="token-stat"><span class="mono token-stat-value" id="token-ratio">–</span><span class="token-stat-label">chars / token</span></div>
+            </div>
+            <div class="token-chunks" id="token-chunks" aria-label="Approximate token chunks"></div>
+            <div class="token-windows" id="token-windows"></div>
+          </section>` : ''}
 
           <section class="lesson-block" aria-label="Practical example and code">
             <h3 class="block-eyebrow">Practical Example</h3>
@@ -378,6 +404,82 @@ export function initLearningSystem({ onProgressChange } = {}) {
         renderLesson(day);
       });
     });
+
+    if (lesson.tokenWidget) initTokenWidget();
+  }
+
+  // Heuristic token estimate: ASCII ~4 chars/token, non-ASCII ~1.5 chars/token.
+  // Deliberately labelled an estimate; exact counts need a model tokenizer.
+  function estimateTokens(text) {
+    if (!text) return 0;
+    const nonAscii = (text.match(/[^\x00-\x7F]/g) || []).length;
+    const ascii = text.length - nonAscii;
+    return Math.max(1, Math.ceil(ascii / 4 + nonAscii / 1.5));
+  }
+
+  // Approximate visual chunks: words/punctuation, long words split every ~4 chars.
+  function chunkText(text) {
+    const parts = text.match(/\s*[^\s]+|\s+/g) || [];
+    const chunks = [];
+    for (const part of parts) {
+      if (part.trim().length <= 6) {
+        chunks.push(part);
+      } else {
+        const lead = part.match(/^\s*/)[0];
+        const body = part.slice(lead.length);
+        for (let i = 0; i < body.length; i += 4) {
+          chunks.push((i === 0 ? lead : '') + body.slice(i, i + 4));
+        }
+      }
+    }
+    return chunks;
+  }
+
+  function initTokenWidget() {
+    const input = document.getElementById('token-input');
+    if (!input) return;
+    const windows = [
+      { label: '8K window', size: 8192 },
+      { label: '128K window', size: 131072 },
+      { label: '1M window', size: 1048576 }
+    ];
+
+    function update() {
+      const text = input.value;
+      const tokens = estimateTokens(text);
+      const words = (text.trim().match(/\S+/g) || []).length;
+      document.getElementById('token-count').textContent = tokens.toLocaleString();
+      document.getElementById('token-chars').textContent = text.length.toLocaleString();
+      document.getElementById('token-words').textContent = words.toLocaleString();
+      document.getElementById('token-ratio').textContent =
+        tokens > 0 ? (text.length / tokens).toFixed(1) : '–';
+
+      const allChunks = chunkText(text);
+      document.getElementById('token-chunks').innerHTML =
+        allChunks
+          .slice(0, 120)
+          .map((c, i) => `<span class="token-chunk tone-${i % 4}">${escapeHtml(c)}</span>`)
+          .join('') +
+        (allChunks.length > 120 ? '<span class="token-chunks-more">… preview truncated</span>' : '');
+
+      document.getElementById('token-windows').innerHTML = windows
+        .map((w) => {
+          const pct = Math.min(100, (tokens / w.size) * 100);
+          const shown = pct > 0 && pct < 0.1 ? '<0.1' : pct.toFixed(1);
+          return `
+            <div class="token-window-row">
+              <span class="mono token-window-label">${w.label}</span>
+              <div class="token-window-track" role="img" aria-label="${shown}% of ${w.label} used">
+                <div class="token-window-fill" style="width: ${Math.max(pct, tokens > 0 ? 0.6 : 0)}%"></div>
+              </div>
+              <span class="mono token-window-pct">${shown}% used</span>
+            </div>`;
+        })
+        .join('');
+    }
+
+    input.addEventListener('input', update);
+    update();
   }
 
   let simTimer = null;
