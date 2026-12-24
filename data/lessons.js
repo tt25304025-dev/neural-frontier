@@ -452,6 +452,162 @@ async function run(agent) {
       'Verification, step limits, and human approval gates are part of the design.',
       'Tomorrow (Day 003): tokens and context windows — the fuel and memory limit of every LLM.'
     ]
+  },
+  {
+    day: 3,
+    published: true,
+    publishedDate: '2026-12-24',
+    phaseId: 'phase-1',
+    trackId: 'llm-engineering',
+    trackLabel: 'LLM Engineering · Phase 01 Foundations',
+    title: 'Tokens & context windows',
+    readingTime: '8 min read',
+    summary:
+      'An LLM never sees words the way you do. It sees tokens — chunks of text from a fixed vocabulary — and it can only hold a limited number of them at once: the context window. Tokens decide cost, speed, and what the model can remember in one conversation.',
+    objectives: [
+      'Explain what a token is and why common words are one token while rare words split into pieces.',
+      'Estimate token counts for English, code, and non-English text, and know why estimates differ by language.',
+      'Describe the context window as a budget shared by instructions, history, tool results, and the reply.'
+    ],
+    explanation: [
+      {
+        heading: 'Tokens: the model\'s alphabet of chunks',
+        body: 'A tokenizer (often byte-pair encoding, BPE) splits text into pieces from a learned vocabulary. Frequent words like "the" are a single token; uncommon words split into familiar fragments, so "tokenization" might become "token" + "ization". A rough English rule is about 4 characters, or 0.75 words, per token — but code, numbers, emoji, and scripts like Sinhala or Japanese usually cost more tokens per character because they are rarer in the tokenizer\'s training data.'
+      },
+      {
+        heading: 'The context window is a shared budget',
+        body: 'The context window is the maximum tokens the model can attend to in one request. Everything competes for that budget: the system prompt, your message, conversation history, retrieved documents, tool outputs — and space must be left for the model\'s own reply. When the budget fills, older content is dropped or summarised, which is why long chats "forget" their beginning. Bigger windows help, but they cost more and can dilute attention; putting the right tokens in beats stuffing everything in.'
+      },
+      {
+        heading: 'Why builders count tokens',
+        body: 'APIs price and rate-limit by tokens, latency grows with input length, and agents burn tokens on every loop iteration — observations, plans, and tool results all re-enter the context. Counting tokens before a call is how you predict cost, avoid truncation errors, and decide what to summarise, retrieve, or drop.'
+      }
+    ],
+    simulationTitle: 'Interactive Simulation · From Text to Tokens',
+    simulationSubtitle:
+      'Step through how one sentence becomes tokens, fills a context budget, and leaves room for the reply — no API key required.',
+    simulationSteps: [
+      {
+        id: 'text',
+        label: 'Text',
+        short: 'Raw input',
+        title: '01 / Text — What You Type',
+        description: 'You type a normal sentence. The model cannot read it yet: neural networks consume numbers, not letters.',
+        taskState: 'Input: "Neural Frontier builds agents step by step." (45 characters)',
+        toolCall: 'input = "Neural Frontier builds agents step by step."',
+        sampleOutput: '[TEXT] 45 characters, 7 words. Still invisible to the model.'
+      },
+      {
+        id: 'tokenize',
+        label: 'Tokenize',
+        short: 'Split in chunks',
+        title: '02 / Tokenize — Split Into Vocabulary Pieces',
+        description: 'The tokenizer chops the text into pieces from its vocabulary. Common words stay whole; rarer ones split into fragments. Leading spaces usually attach to the next piece.',
+        taskState: 'Pieces: "Neural" " Frontier" " builds" " agents" " step" " by" " step" "."',
+        toolCall: 'tokens = tokenizer.encode(input)',
+        sampleOutput: '[TOKENS] 8 tokens for 7 words + punctuation. Exact splits vary by model.'
+      },
+      {
+        id: 'ids',
+        label: 'IDs',
+        short: 'Numbers in',
+        title: '03 / IDs — Every Token Is a Number',
+        description: 'Each piece maps to an integer ID in the vocabulary. Those IDs become vectors (embeddings — Day 004) that the transformer actually computes with.',
+        taskState: 'IDs are vocabulary indexes, e.g. [8123, 40211, 9150, ...] (illustrative).',
+        toolCall: 'ids = tokens.map(t => vocab[t])',
+        sampleOutput: '[IDS] Text is now a sequence of numbers the model can process.'
+      },
+      {
+        id: 'budget',
+        label: 'Budget',
+        short: 'Context fills',
+        title: '04 / Budget — The Context Window Fills Up',
+        description: 'Your sentence is tiny, but a real request adds a system prompt, chat history, retrieved documents, and tool results. All of it shares one fixed budget.',
+        taskState: 'Example budget: system 400 + history 2,100 + documents 5,000 + question 8 = 7,508 tokens.',
+        toolCall: 'used = system + history + documents + question',
+        sampleOutput: '[BUDGET] 7,508 / 8,192 tokens used in a small window. 684 left for the reply.'
+      },
+      {
+        id: 'overflow',
+        label: 'Overflow',
+        short: 'Oldest drops',
+        title: '05 / Overflow — What Happens at the Limit',
+        description: 'If input plus reply exceeds the window, something must give: the API errors, truncates, or the app summarises older turns. That is the moment a chatbot "forgets" the start of the chat.',
+        taskState: 'Fixes: summarise history, retrieve only relevant chunks, or use a larger window.',
+        toolCall: 'if (used + maxReply > window) summariseOrTrim()',
+        sampleOutput: '[OVERFLOW] Nothing is free: every token in is a token something else cannot use.'
+      },
+      {
+        id: 'reply',
+        label: 'Reply',
+        short: 'Tokens out',
+        title: '06 / Reply — Generation Is Token by Token',
+        description: 'The model generates one token at a time, each new token joining the context for the next step. Output tokens are usually priced higher and drive response time.',
+        taskState: 'A 300-token answer = 300 sequential generation steps, each attending over the full context.',
+        toolCall: 'while (!done) nextToken = model(context); context.push(nextToken)',
+        sampleOutput: '[DONE] Tokens are the fuel, the bill, and the memory limit — all at once.'
+      }
+    ],
+    tokenWidget: true,
+    practicalExample: {
+      title: 'Budgeting an agent loop',
+      context:
+        'An agent that reads a 20,000-token document, loops 6 times, and re-sends its full history each iteration can quietly spend over 100,000 input tokens on one task. The fix is token thinking: summarise observations, keep only the last few tool results verbatim, and retrieve the relevant document chunks instead of the whole file. Try it below — paste a paragraph, then paste the same idea as code or Sinhala and compare the estimate.'
+    },
+    codeExample: {
+      filename: 'token_budget.js',
+      language: 'javascript',
+      code: `// Rough token estimate + context budget check (heuristic, not exact)
+// English averages ~4 chars/token; code and non-Latin scripts cost more.
+function estimateTokens(text) {
+  const nonAscii = (text.match(/[^\\x00-\\x7F]/g) || []).length;
+  const ascii = text.length - nonAscii;
+  return Math.ceil(ascii / 4 + nonAscii / 1.5);
+}
+
+function fitsContext({ system, history, documents, question, maxReply, window }) {
+  const used = [system, history, documents, question]
+    .reduce((sum, part) => sum + estimateTokens(part), 0);
+  return {
+    used,
+    remaining: window - used - maxReply,
+    ok: used + maxReply <= window // leave room for the reply!
+  };
+}
+
+// Production code: use the model provider's real tokenizer for exact counts.`
+    },
+    challenge: {
+      question:
+        'Your chat app works for short conversations but "forgets" instructions from the start of very long ones. What is the most likely cause?',
+      options: [
+        {
+          id: 'a',
+          label: 'The model got bored and stopped paying attention.',
+          correct: false,
+          feedback: 'Models do not get bored. Something mechanical is happening to the earliest tokens.'
+        },
+        {
+          id: 'b',
+          label: 'History grew past the context window, so the oldest tokens were dropped or summarised away.',
+          correct: true,
+          feedback: 'Correct. The context window is a fixed budget; when it fills, the beginning is what gets cut.'
+        },
+        {
+          id: 'c',
+          label: 'Tokens expire after 24 hours, like cookies.',
+          correct: false,
+          feedback: 'Tokens do not expire. The limit is how many fit in one request, not how old they are.'
+        }
+      ]
+    },
+    takeaways: [
+      'Tokens are vocabulary chunks; common words are one token, rare text splits into more.',
+      'Roughly 4 English characters ≈ 1 token; code and many non-English scripts cost more.',
+      'The context window is one budget for instructions, history, documents, tools, and the reply.',
+      'Count tokens to predict cost, latency, and forgetting — before it surprises you.',
+      'Tomorrow (Day 004): embeddings — how token IDs become vectors with meaning.'
+    ]
   }
 ];
 
