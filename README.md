@@ -62,6 +62,17 @@ No empty commits. No dummy changes. The contribution graph is the side effect; t
 - Restored the UI/UX redesign files (index/styles/script) that a concurrent Day 002 push had
   overwritten, and integrated Day 002 into the redesigned lesson system instead.
 
+### Day 003 — Tokens & context windows (2026-12-24)
+
+- Added the Day 003 lesson: what tokens are, why rare words/code/non-English scripts cost more,
+  and the context window as a budget shared by instructions, history, documents, tools, and the reply.
+- New **live token estimator** widget in the lesson: type or paste text for an estimated token
+  count, character/word stats, approximate token chunks, and 8K/128K/1M context-window usage bars.
+  Runs entirely in the browser; clearly labelled a heuristic, not an exact model tokenizer.
+- Per-lesson simulation headings (`simulationTitle`/`simulationSubtitle`), so non-agent lessons
+  no longer inherit the Day 001 agent-loop title.
+- Self-check challenge: why long chats "forget" their beginning; code example `token_budget.js`.
+
 ## Tech stack
 
 - HTML5

@@ -1889,3 +1889,135 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Day 003 — Live Token Estimator */
+.token-widget {
+  background: #080C14;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.token-input-label {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.token-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  padding: 12px;
+  resize: vertical;
+}
+
+.token-input:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+  border-color: var(--cyan);
+}
+
+.token-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: var(--space-3) 0;
+}
+
+.token-stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.token-stat-value {
+  font-size: 1.15rem;
+  color: var(--cyan);
+}
+
+.token-stat-label {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.token-chunks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: var(--space-3);
+  line-height: 1.9;
+}
+
+.token-chunk {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+
+.token-chunk.tone-0 { background: rgba(56, 217, 255, 0.12); }
+.token-chunk.tone-1 { background: rgba(139, 124, 255, 0.14); }
+.token-chunk.tone-2 { background: rgba(52, 211, 153, 0.12); }
+.token-chunk.tone-3 { background: rgba(245, 158, 11, 0.12); }
+
+.token-chunks-more {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  align-self: center;
+}
+
+.token-window-row {
+  display: grid;
+  grid-template-columns: 92px 1fr 84px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.token-window-label,
+.token-window-pct {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.token-window-pct {
+  text-align: right;
+}
+
+.token-window-track {
+  height: 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.token-window-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--violet));
+  transition: width var(--t-med) var(--ease-out);
+}
+
+@media (max-width: 640px) {
+  .token-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .token-window-row {
+    grid-template-columns: 76px 1fr 72px;
+  }
+}
