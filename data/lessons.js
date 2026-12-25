@@ -608,6 +608,163 @@ function fitsContext({ system, history, documents, question, maxReply, window })
       'Count tokens to predict cost, latency, and forgetting — before it surprises you.',
       'Tomorrow (Day 004): embeddings — how token IDs become vectors with meaning.'
     ]
+  },
+  {
+    day: 4,
+    published: true,
+    publishedDate: '2026-12-25',
+    phaseId: 'phase-1',
+    trackId: 'llm-engineering',
+    trackLabel: 'LLM Engineering · Phase 01 Foundations',
+    title: 'Embeddings: meaning as geometry',
+    readingTime: '9 min read',
+    summary:
+      'Yesterday tokens became numbers. Today those numbers become vectors — long lists of numbers positioned so that similar meanings sit close together. That one idea powers semantic search, recommendations, clustering, and the retrieval step inside RAG.',
+    objectives: [
+      'Explain an embedding as a vector whose direction and neighbours encode meaning.',
+      'Compute cosine similarity by hand for small vectors and say what 1, 0, and −1 mean.',
+      'Describe how embedding search finds relevant text even when the words do not match.'
+    ],
+    explanation: [
+      {
+        heading: 'From an ID to a point in meaning-space',
+        body: 'A token ID like 8123 is just a label: ID 8124 is not "slightly more cat". An embedding replaces the label with a vector, often hundreds or thousands of numbers, learned during training from the contexts things appear in. Words, sentences, images, or whole documents that are used in similar ways end up with vectors pointing in similar directions. The individual dimensions usually have no clean human name — meaning lives in the overall pattern, not in one axis.'
+      },
+      {
+        heading: 'Cosine similarity: compare direction, not length',
+        body: 'The standard yardstick is cosine similarity: the dot product of two vectors divided by their lengths. It ranges from −1 (opposite directions) through 0 (unrelated, at right angles) to 1 (same direction). Dividing by length matters because a long document and a short sentence about the same topic should still match — direction carries the topic, length mostly carries amount of text.'
+      },
+      {
+        heading: 'Why builders embed everything',
+        body: 'Once text is vectors, "find things like this" becomes fast geometry: embed a question, compare it against pre-embedded document chunks, and take the nearest neighbours. That is semantic search, and it is the retrieval half of RAG (retrieval-augmented generation). The same trick clusters support tickets, deduplicates near-identical posts, and recommends similar products. Caveat: nearest in vector space means similar, not true or relevant — chunking, filters, and evaluation still decide quality.'
+      }
+    ],
+    simulationTitle: 'Interactive Simulation · From Token to Neighbourhood',
+    simulationSubtitle:
+      'Step through how "cat" becomes a vector, and how geometry then answers "what is similar to cat?" — no API key required.',
+    simulationSteps: [
+      {
+        id: 'token',
+        label: 'Token',
+        short: 'Word in',
+        title: '01 / Token — A Label With No Meaning Yet',
+        description: 'Day 003 gave us token IDs. The ID for "cat" is an arbitrary row number in a table; nothing about the number itself says "animal".',
+        taskState: 'Input token: "cat" → ID 8123 (illustrative). Neighbouring IDs are unrelated words.',
+        toolCall: 'id = vocab["cat"]',
+        sampleOutput: '[ID] 8123 — a label, not a meaning.'
+      },
+      {
+        id: 'lookup',
+        label: 'Lookup',
+        short: 'Row of numbers',
+        title: '02 / Lookup — The Embedding Table',
+        description: 'The model keeps a learned table: one vector per token. Looking up the ID returns its row — in real models, hundreds to thousands of numbers tuned during training.',
+        taskState: 'Toy 2-D version: cat → [0.82, 0.62]. Real vectors are far longer; 2-D lets us draw them.',
+        toolCall: 'vector = embeddingTable[id]',
+        sampleOutput: '[VECTOR] cat = [0.82, 0.62] (toy dimensions for drawing).'
+      },
+      {
+        id: 'space',
+        label: 'Space',
+        short: 'Clusters form',
+        title: '03 / Space — Similar Things Land Nearby',
+        description: 'Training pushes things used in similar contexts toward similar directions. Animals cluster with animals, code with computers, food with food — nobody hand-labelled the axes.',
+        taskState: 'dog, kitten, and puppy point roughly the same way as cat; "software" points elsewhere.',
+        toolCall: 'plot(allVectors)',
+        sampleOutput: '[SPACE] Meaning has become geometry: neighbourhood = similarity.'
+      },
+      {
+        id: 'cosine',
+        label: 'Cosine',
+        short: 'Measure angle',
+        title: '04 / Cosine — Similarity Is an Angle',
+        description: 'Cosine similarity measures the angle between two vectors: 1 means same direction, 0 means unrelated, −1 means opposite. Length is divided out, so long and short texts can still match.',
+        taskState: 'cos(cat, kitten) ≈ 0.99 · cos(cat, software) ≈ −0.32 (toy coordinates).',
+        toolCall: 'cos = dot(a, b) / (‖a‖ · ‖b‖)',
+        sampleOutput: '[COSINE] One number ranks every candidate by meaning.'
+      },
+      {
+        id: 'neighbours',
+        label: 'Neighbours',
+        short: 'Nearest wins',
+        title: '05 / Neighbours — Search by Meaning',
+        description: 'To search, embed the query once, score it against every stored vector, and keep the top-k. "Reset my password" can match "forgot your login credentials" with almost no shared words.',
+        taskState: 'Query "cat" → nearest: kitten, dog, puppy. Keyword search could never rank these.',
+        toolCall: 'topK = vectors.sortBy(cosTo(query)).slice(0, 3)',
+        sampleOutput: '[SEARCH] No shared spelling required — only shared meaning.'
+      },
+      {
+        id: 'rag',
+        label: 'RAG',
+        short: 'Retrieve, then answer',
+        title: '06 / RAG — Retrieval Feeds the LLM',
+        description: 'In RAG, documents are chunked and embedded ahead of time. At question time the nearest chunks are pasted into the context window (Day 003) so the LLM answers from your data, not just its memory.',
+        taskState: 'Embed chunks → store vectors → embed question → retrieve top-k → answer with sources.',
+        toolCall: 'answer = llm(question + retrieve(question, k = 5))',
+        sampleOutput: '[RAG] Embeddings find it; the context window holds it; the LLM explains it.'
+      }
+    ],
+    embeddingWidget: true,
+    practicalExample: {
+      title: 'Semantic search over your own notes',
+      context:
+        'Imagine 500 study notes. Keyword search for "password reset" misses the note titled "forgot login credentials". With embeddings, every note is embedded once and stored; your question is embedded at search time; cosine similarity ranks notes by meaning, so the right note surfaces first. Try the playground below: pick a word and watch its nearest neighbours — then pick a word from another cluster and see the ranking flip.'
+    },
+    codeExample: {
+      filename: 'cosine_search.js',
+      language: 'javascript',
+      code: `// Cosine similarity + nearest-neighbour search (the core of semantic search)
+function cosineSimilarity(a, b) {
+  let dot = 0, lenA = 0, lenB = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    lenA += a[i] * a[i];
+    lenB += b[i] * b[i];
+  }
+  return dot / (Math.sqrt(lenA) * Math.sqrt(lenB)); // 1 = same direction
+}
+
+function nearestNeighbours(queryVector, items, k = 3) {
+  return items
+    .map((item) => ({ ...item, score: cosineSimilarity(queryVector, item.vector) }))
+    .sort((x, y) => y.score - x.score)
+    .slice(0, k);
+}
+
+// Real systems: vectors come from an embedding model (384–3072 dims),
+// and a vector database makes this fast over millions of items.`
+    },
+    challenge: {
+      question:
+        'A help-centre search for "how do I reset my password?" returns an article titled "Forgot your login credentials?" even though they share almost no words. Why?',
+      options: [
+        {
+          id: 'a',
+          label: 'The search engine secretly rewrote the article title to match.',
+          correct: false,
+          feedback: 'No rewriting needed. The match happened in vector space, not in spelling.'
+        },
+        {
+          id: 'b',
+          label: 'Both texts were embedded, and their vectors point in a similar direction because they mean similar things.',
+          correct: true,
+          feedback: 'Correct. Embeddings encode meaning as direction, so cosine similarity finds paraphrases keyword search misses.'
+        },
+        {
+          id: 'c',
+          label: 'The article must contain the exact words "reset my password" somewhere hidden.',
+          correct: false,
+          feedback: 'That is keyword search thinking. Semantic search matches meaning, so shared words are not required.'
+        }
+      ]
+    },
+    takeaways: [
+      'An embedding is a learned vector; similar meanings point in similar directions.',
+      'Cosine similarity (1 same, 0 unrelated, −1 opposite) ignores length and compares direction.',
+      'Nearest neighbours in vector space = semantic search, clustering, and RAG retrieval.',
+      'Similar is not the same as true or relevant — chunking and evaluation still matter.',
+      'Tomorrow (Day 005): data science starter — datasets and the train/test split.'
+    ]
   }
 ];
 

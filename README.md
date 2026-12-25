@@ -73,6 +73,18 @@ No empty commits. No dummy changes. The contribution graph is the side effect; t
   no longer inherit the Day 001 agent-loop title.
 - Self-check challenge: why long chats "forget" their beginning; code example `token_budget.js`.
 
+### Day 004 — Embeddings: meaning as geometry (2026-12-25)
+
+- Added the Day 004 lesson: embeddings as learned vectors, cosine similarity
+  (1 same direction, 0 unrelated, −1 opposite), and nearest-neighbour search as the
+  engine behind semantic search and RAG retrieval.
+- New **vector similarity playground**: pick any of 15 words across animal, technology,
+  food, and royalty clusters and see its top-3 neighbours ranked by live-computed cosine
+  similarity on a 2-D SVG plot. Coordinates are hand-placed and clearly labelled toy
+  vectors — real embeddings use hundreds of learned dimensions.
+- Self-check challenge: why semantic search matches paraphrases with no shared words;
+  code example `cosine_search.js`.
+
 ## Tech stack
 
 - HTML5

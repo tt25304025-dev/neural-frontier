@@ -283,6 +283,36 @@ export function initLearningSystem({ onProgressChange } = {}) {
             <div class="token-windows" id="token-windows"></div>
           </section>` : ''}
 
+          ${lesson.embeddingWidget ? `
+          <section class="lesson-block embedding-widget" aria-label="Embedding similarity playground">
+            <div class="simulator-header">
+              <div>
+                <h3 class="block-eyebrow">Try It · Vector Similarity Playground</h3>
+                <p class="simulator-subtitle">
+                  Pick a word. Its nearest neighbours by cosine similarity light up, with the
+                  scores ranked beside the plot. These are hand-placed toy 2-D coordinates so
+                  you can see the geometry — real embeddings use hundreds of learned dimensions
+                  and are never drawn this neatly.
+                </p>
+              </div>
+              <span class="sim-badge">TOY 2-D VECTORS · RUNS LOCALLY</span>
+            </div>
+            <div class="embedding-chips" id="embedding-chips" role="group" aria-label="Choose a query word"></div>
+            <div class="embedding-layout">
+              <svg class="embedding-plot" id="embedding-plot" viewBox="-1.18 -1.18 2.36 2.36"
+                role="img" aria-label="Scatter plot of toy word vectors grouped into animal, technology, food, and royalty clusters"></svg>
+              <div class="embedding-results">
+                <h4 class="embedding-results-title" id="embedding-results-title">Nearest to “cat”</h4>
+                <ol class="embedding-neighbours" id="embedding-neighbours"></ol>
+                <p class="embedding-note">
+                  Cosine similarity compares direction from the centre: 1.00 = same direction,
+                  0 = unrelated, −1.00 = opposite. Notice the farthest words are not random —
+                  they sit in the opposite cluster.
+                </p>
+              </div>
+            </div>
+          </section>` : ''}
+
           <section class="lesson-block" aria-label="Practical example and code">
             <h3 class="block-eyebrow">Practical Example</h3>
             <div class="practical-box">
@@ -406,6 +436,7 @@ export function initLearningSystem({ onProgressChange } = {}) {
     });
 
     if (lesson.tokenWidget) initTokenWidget();
+    if (lesson.embeddingWidget) initEmbeddingWidget();
   }
 
   // Heuristic token estimate: ASCII ~4 chars/token, non-ASCII ~1.5 chars/token.
@@ -480,6 +511,127 @@ export function initLearningSystem({ onProgressChange } = {}) {
 
     input.addEventListener('input', update);
     update();
+  }
+
+  // Day 004 — toy 2-D embedding playground. Coordinates are hand-placed to
+  // illustrate clusters; cosine scores are computed live from them.
+  const EMBEDDING_WORDS = [
+    { word: 'cat', cluster: 'Animals', color: '#34D399', vector: [0.82, 0.62] },
+    { word: 'dog', cluster: 'Animals', color: '#34D399', vector: [0.88, 0.52] },
+    { word: 'puppy', cluster: 'Animals', color: '#34D399', vector: [0.8, 0.44] },
+    { word: 'kitten', cluster: 'Animals', color: '#34D399', vector: [0.74, 0.7] },
+    { word: 'computer', cluster: 'Technology', color: '#38D9FF', vector: [-0.75, 0.72] },
+    { word: 'software', cluster: 'Technology', color: '#38D9FF', vector: [-0.85, 0.58] },
+    { word: 'code', cluster: 'Technology', color: '#38D9FF', vector: [-0.66, 0.82] },
+    { word: 'robot', cluster: 'Technology', color: '#38D9FF', vector: [-0.55, 0.45] },
+    { word: 'rice', cluster: 'Food', color: '#F59E0B', vector: [0.62, -0.7] },
+    { word: 'curry', cluster: 'Food', color: '#F59E0B', vector: [0.72, -0.58] },
+    { word: 'bread', cluster: 'Food', color: '#F59E0B', vector: [0.52, -0.82] },
+    { word: 'tea', cluster: 'Food', color: '#F59E0B', vector: [0.42, -0.6] },
+    { word: 'king', cluster: 'Royalty', color: '#8B7CFF', vector: [-0.62, -0.62] },
+    { word: 'queen', cluster: 'Royalty', color: '#8B7CFF', vector: [-0.52, -0.72] },
+    { word: 'prince', cluster: 'Royalty', color: '#8B7CFF', vector: [-0.72, -0.5] }
+  ];
+
+  function cosineSimilarity(a, b) {
+    let dot = 0;
+    let lenA = 0;
+    let lenB = 0;
+    for (let i = 0; i < a.length; i++) {
+      dot += a[i] * b[i];
+      lenA += a[i] * a[i];
+      lenB += b[i] * b[i];
+    }
+    return dot / (Math.sqrt(lenA) * Math.sqrt(lenB));
+  }
+
+  function initEmbeddingWidget() {
+    const chipsEl = document.getElementById('embedding-chips');
+    const plotEl = document.getElementById('embedding-plot');
+    const titleEl = document.getElementById('embedding-results-title');
+    const listEl = document.getElementById('embedding-neighbours');
+    if (!chipsEl || !plotEl || !titleEl || !listEl) return;
+
+    let selected = EMBEDDING_WORDS[0];
+
+    chipsEl.innerHTML = EMBEDDING_WORDS.map(
+      (item) =>
+        `<button type="button" class="embedding-chip" data-embedding-word="${item.word}" aria-pressed="false">${item.word}</button>`
+    ).join('');
+
+    function render() {
+      chipsEl.querySelectorAll('[data-embedding-word]').forEach((btn) => {
+        const active = btn.getAttribute('data-embedding-word') === selected.word;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+
+      const ranked = EMBEDDING_WORDS.filter((item) => item.word !== selected.word)
+        .map((item) => ({ ...item, score: cosineSimilarity(selected.vector, item.vector) }))
+        .sort((x, y) => y.score - x.score);
+      const nearest = ranked.slice(0, 3);
+      const nearestWords = new Set(nearest.map((item) => item.word));
+
+      titleEl.textContent = `Nearest to “${selected.word}”`;
+      listEl.innerHTML =
+        nearest
+          .map(
+            (item) => `
+            <li class="embedding-neighbour">
+              <span class="embedding-dot" style="background: ${item.color}" aria-hidden="true"></span>
+              <span class="embedding-neighbour-word">${item.word}</span>
+              <span class="embedding-neighbour-cluster">${item.cluster}</span>
+              <span class="mono embedding-score">${item.score.toFixed(2)}</span>
+            </li>`
+          )
+          .join('') +
+        `<li class="embedding-farthest">Farthest: ${ranked[ranked.length - 1].word}
+           <span class="mono">${ranked[ranked.length - 1].score.toFixed(2)}</span></li>`;
+
+      // SVG y-axis points down, so plot -y to keep maths orientation.
+      const lines = nearest
+        .map(
+          (item) =>
+            `<line x1="${selected.vector[0]}" y1="${-selected.vector[1]}" x2="${item.vector[0]}" y2="${-item.vector[1]}" class="embedding-link" />`
+        )
+        .join('');
+      const points = EMBEDDING_WORDS.map((item) => {
+        const isSelected = item.word === selected.word;
+        const isNearest = nearestWords.has(item.word);
+        const labelX = item.vector[0] + (item.vector[0] >= 0 ? 0.045 : -0.045);
+        const anchor = item.vector[0] >= 0 ? 'start' : 'end';
+        return `
+          <circle cx="${item.vector[0]}" cy="${-item.vector[1]}" r="${isSelected ? 0.045 : 0.032}"
+            fill="${item.color}" class="embedding-point ${isSelected ? 'is-selected' : ''} ${isNearest ? 'is-nearest' : ''}" />
+          <text x="${labelX}" y="${-item.vector[1] + 0.025}" text-anchor="${anchor}"
+            class="embedding-label ${isSelected || isNearest ? 'is-highlighted' : ''}">${item.word}</text>`;
+      }).join('');
+
+      plotEl.innerHTML = `
+        <circle cx="0" cy="0" r="0.5" class="embedding-grid-circle" />
+        <circle cx="0" cy="0" r="1" class="embedding-grid-circle" />
+        <line x1="-1.12" y1="0" x2="1.12" y2="0" class="embedding-axis" />
+        <line x1="0" y1="-1.12" x2="0" y2="1.12" class="embedding-axis" />
+        ${lines}
+        ${points}`;
+      plotEl.setAttribute(
+        'aria-label',
+        `Toy embedding plot. Selected word ${selected.word}. Nearest neighbours: ${nearest
+          .map((item) => `${item.word} (${item.score.toFixed(2)})`)
+          .join(', ')}.`
+      );
+    }
+
+    chipsEl.querySelectorAll('[data-embedding-word]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selected =
+          EMBEDDING_WORDS.find((item) => item.word === btn.getAttribute('data-embedding-word')) ||
+          selected;
+        render();
+      });
+    });
+
+    render();
   }
 
   let simTimer = null;
