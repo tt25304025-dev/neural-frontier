@@ -313,6 +313,42 @@ export function initLearningSystem({ onProgressChange } = {}) {
             </div>
           </section>` : ''}
 
+          ${lesson.splitWidget ? `
+          <section class="lesson-block split-widget" aria-label="Train test split explorer">
+            <div class="simulator-header">
+              <div>
+                <h3 class="block-eyebrow">Try It · Train/Test Split Explorer</h3>
+                <p class="simulator-subtitle">
+                  A toy inbox of 60 labelled emails (42 ham, 18 spam). Drag the test size,
+                  toggle stratification, and re-shuffle: watch how class balance in the hidden
+                  test set holds steady — or wobbles — depending on how you split.
+                </p>
+              </div>
+              <span class="sim-badge">TOY DATA · RUNS LOCALLY</span>
+            </div>
+            <div class="split-controls">
+              <label class="split-control" for="split-ratio">
+                <span>Test size <span class="mono" id="split-ratio-value">20%</span></span>
+                <input type="range" id="split-ratio" min="10" max="50" step="5" value="20" />
+              </label>
+              <label class="split-control split-toggle" for="split-stratify">
+                <input type="checkbox" id="split-stratify" checked />
+                <span>Stratify (keep 70/30 class balance)</span>
+              </label>
+              <button type="button" class="btn btn-secondary btn-sm" id="split-reshuffle">Re-shuffle split</button>
+            </div>
+            <div class="split-legend" aria-hidden="true">
+              <span><span class="split-dot is-train"></span> Train</span>
+              <span><span class="split-dot is-test"></span> Test (hidden)</span>
+              <span><span class="split-dot is-ham"></span> Ham</span>
+              <span><span class="split-dot is-spam"></span> Spam</span>
+            </div>
+            <div class="split-grid" id="split-grid" role="img"
+              aria-label="Grid of 60 emails coloured by train or test assignment and ham or spam label"></div>
+            <div class="split-stats" id="split-stats" aria-live="polite"></div>
+            <p class="split-note" id="split-note"></p>
+          </section>` : ''}
+
           <section class="lesson-block" aria-label="Practical example and code">
             <h3 class="block-eyebrow">Practical Example</h3>
             <div class="practical-box">
@@ -437,6 +473,7 @@ export function initLearningSystem({ onProgressChange } = {}) {
 
     if (lesson.tokenWidget) initTokenWidget();
     if (lesson.embeddingWidget) initEmbeddingWidget();
+    if (lesson.splitWidget) initSplitWidget();
   }
 
   // Heuristic token estimate: ASCII ~4 chars/token, non-ASCII ~1.5 chars/token.
@@ -629,6 +666,117 @@ export function initLearningSystem({ onProgressChange } = {}) {
           selected;
         render();
       });
+    });
+
+    render();
+  }
+
+  // Day 005 — train/test split explorer. Toy inbox: 60 emails, 42 ham / 18 spam.
+  // Seeded RNG keeps each shuffle reproducible; "Re-shuffle" advances the seed.
+  function mulberry32(seed) {
+    return function () {
+      seed |= 0;
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function shuffled(items, rand) {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function initSplitWidget() {
+    const ratioEl = document.getElementById('split-ratio');
+    const ratioValueEl = document.getElementById('split-ratio-value');
+    const stratifyEl = document.getElementById('split-stratify');
+    const reshuffleBtn = document.getElementById('split-reshuffle');
+    const gridEl = document.getElementById('split-grid');
+    const statsEl = document.getElementById('split-stats');
+    const noteEl = document.getElementById('split-note');
+    if (!ratioEl || !ratioValueEl || !stratifyEl || !reshuffleBtn || !gridEl || !statsEl || !noteEl) return;
+
+    const inbox = [
+      ...Array.from({ length: 42 }, (_, i) => ({ id: i + 1, label: 'ham' })),
+      ...Array.from({ length: 18 }, (_, i) => ({ id: 43 + i, label: 'spam' }))
+    ];
+    let seed = 42;
+
+    function render() {
+      const testRatio = Number(ratioEl.value) / 100;
+      const stratify = stratifyEl.checked;
+      ratioValueEl.textContent = `${ratioEl.value}%`;
+
+      const rand = mulberry32(seed);
+      let testIds;
+      if (stratify) {
+        // Cut each class proportionally so both parts keep the 70/30 balance.
+        testIds = new Set();
+        for (const label of ['ham', 'spam']) {
+          const group = shuffled(inbox.filter((e) => e.label === label), rand);
+          const cut = Math.round(group.length * testRatio);
+          group.slice(0, cut).forEach((e) => testIds.add(e.id));
+        }
+      } else {
+        const cut = Math.round(inbox.length * testRatio);
+        testIds = new Set(shuffled(inbox, rand).slice(0, cut).map((e) => e.id));
+      }
+
+      const test = inbox.filter((e) => testIds.has(e.id));
+      const train = inbox.filter((e) => !testIds.has(e.id));
+      const count = (rows, label) => rows.filter((e) => e.label === label).length;
+      const testSpam = count(test, 'spam');
+      const testHam = count(test, 'ham');
+
+      gridEl.innerHTML = inbox
+        .map((email) => {
+          const where = testIds.has(email.id) ? 'test' : 'train';
+          return `<span class="split-cell is-${where} is-${email.label}" title="Email #${email.id}: ${email.label}, in ${where} set"></span>`;
+        })
+        .join('');
+      gridEl.setAttribute(
+        'aria-label',
+        `60 emails split into ${train.length} training and ${test.length} test. ` +
+          `Test set holds ${testHam} ham and ${testSpam} spam.`
+      );
+
+      const stat = (label, value) =>
+        `<div class="token-stat"><span class="mono token-stat-value">${value}</span><span class="token-stat-label">${label}</span></div>`;
+      statsEl.innerHTML =
+        stat('train emails', train.length) +
+        stat('test emails (hidden)', test.length) +
+        stat('test ham', testHam) +
+        stat('test spam', testSpam);
+
+      if (testSpam === 0 || testHam === 0) {
+        noteEl.textContent =
+          'Warning: a class is missing from the test set entirely — this exam cannot measure how the model handles it. Stratification prevents exactly this.';
+      } else if (!stratify && Math.abs(testSpam / test.length - 0.3) > 0.12) {
+        noteEl.textContent =
+          `Without stratification the test set drifted to ${Math.round((testSpam / test.length) * 100)}% spam (real inbox: 30%). The score will partly measure luck. Re-shuffle and watch it wobble.`;
+      } else if (test.length < 10) {
+        noteEl.textContent =
+          'This test set is tiny: each email is worth over 10% of the score, so the grade jumps wildly between shuffles. Bigger test sets give steadier estimates.';
+      } else if (stratify) {
+        noteEl.textContent =
+          'Stratified: the test set mirrors the real 70/30 inbox, so the score estimates production performance instead of split luck. Re-shuffle — the counts barely move.';
+      } else {
+        noteEl.textContent =
+          'This unstratified split happened to land near 70/30. Re-shuffle a few times — without stratification, some splits drift far from the real inbox.';
+      }
+    }
+
+    ratioEl.addEventListener('input', render);
+    stratifyEl.addEventListener('change', render);
+    reshuffleBtn.addEventListener('click', () => {
+      seed += 1;
+      render();
     });
 
     render();
