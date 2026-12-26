@@ -2186,3 +2186,117 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+/* Day 005 — Train/Test Split Explorer */
+.split-widget {
+  background: #080C14;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.split-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.split-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.split-control input[type='range'] {
+  accent-color: var(--emerald);
+  width: 160px;
+}
+
+.split-toggle input[type='checkbox'] {
+  accent-color: var(--emerald);
+  width: 18px;
+  height: 18px;
+}
+
+.split-control:focus-within {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+.split-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: var(--space-2);
+}
+
+.split-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+
+.split-dot.is-train { background: rgba(56, 217, 255, 0.25); border: 1px solid var(--cyan); }
+.split-dot.is-test { background: rgba(245, 158, 11, 0.35); border: 1px solid var(--amber); }
+.split-dot.is-ham { background: var(--emerald); border-radius: 50%; }
+.split-dot.is-spam { background: #F87171; border-radius: 50%; }
+
+.split-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  margin-bottom: var(--space-3);
+}
+
+/* Fill = label (ham emerald / spam red); ring = assignment (train cyan / test amber) */
+.split-cell {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  min-height: 18px;
+}
+
+.split-cell.is-ham { background: rgba(52, 211, 153, 0.75); }
+.split-cell.is-spam { background: rgba(248, 113, 113, 0.85); }
+.split-cell.is-train { box-shadow: inset 0 0 0 2px rgba(56, 217, 255, 0.55); }
+.split-cell.is-test { box-shadow: inset 0 0 0 3px var(--amber); }
+
+.split-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: var(--space-2);
+}
+
+.split-note {
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .split-grid {
+    grid-template-columns: repeat(10, 1fr);
+  }
+
+  .split-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .split-control input[type='range'] {
+    width: 120px;
+  }
+}

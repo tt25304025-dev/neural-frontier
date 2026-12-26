@@ -85,6 +85,19 @@ No empty commits. No dummy changes. The contribution graph is the side effect; t
 - Self-check challenge: why semantic search matches paraphrases with no shared words;
   code example `cosine_search.js`.
 
+### Day 005 — Datasets & the train/test split (2026-12-26)
+
+- Added the Day 005 Data Science starter lesson: datasets as rows × features + label,
+  why grading on training data measures memorisation instead of learning, and how
+  overfitting shows up as a train/test score gap.
+- New **train/test split explorer**: a toy 60-email inbox (42 ham / 18 spam) with a
+  test-size slider (10–50%), a stratification toggle, and a seeded re-shuffle button.
+  The grid colours each email by label and train/test assignment, with live class
+  counts and warnings when a class vanishes or the test set drifts from the real
+  70/30 balance. Runs entirely in the browser on clearly labelled toy data.
+- Self-check challenge: interpreting a 99% train / 71% test score gap;
+  code example `train_test_split.js` (seeded stratified split, leakage warning).
+
 ## Tech stack
 
 - HTML5
