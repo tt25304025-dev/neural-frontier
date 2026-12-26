@@ -765,6 +765,174 @@ function nearestNeighbours(queryVector, items, k = 3) {
       'Similar is not the same as true or relevant — chunking and evaluation still matter.',
       'Tomorrow (Day 005): data science starter — datasets and the train/test split.'
     ]
+  },
+  {
+    day: 5,
+    published: true,
+    publishedDate: '2026-12-26',
+    phaseId: 'phase-1',
+    trackId: 'data-science',
+    trackLabel: 'Data Science · Phase 01 Foundations',
+    title: 'Datasets & the train/test split',
+    readingTime: '9 min read',
+    summary:
+      'Every model — from a spam filter to an LLM — is only as honest as the data it was judged on. Today: what a dataset actually is (rows, features, labels), and why you must hide part of it from training so your score measures learning, not memorising.',
+    objectives: [
+      'Read a dataset as rows (examples), feature columns (inputs), and a label column (the answer).',
+      'Explain why testing on training data inflates scores — the memorisation trap.',
+      'Choose a train/test split size, shuffle before splitting, and keep class balance with stratification.'
+    ],
+    explanation: [
+      {
+        heading: 'Rows, features, labels: the anatomy of a dataset',
+        body: 'A tabular dataset is a grid. Each row is one example — one email, one patient, one house. The columns split into features, the inputs the model may use (word counts, sender domain, number of links), and the label, the answer you want predicted (spam or not spam). Supervised learning is exactly this: learn a mapping from features to label from examples where the label is already known. Data quality beats model cleverness: mislabelled rows, duplicated examples, and features that would not exist at prediction time quietly poison everything downstream.'
+      },
+      {
+        heading: 'Why you must hide data from your own model',
+        body: 'If you grade a model on the same examples it trained on, a flexible model can score near 100% by memorising answers instead of learning the pattern — like marking your own exam after seeing the answer key. That gap between training score and real-world performance is overfitting. The fix is simple and non-negotiable: before training, split the dataset into a training set the model learns from and a test set it never sees until the final grade. The test score is your honest estimate of how the model handles new, unseen examples.'
+      },
+      {
+        heading: 'Split well: shuffle, size, stratify, no leakage',
+        body: 'Four habits make a split trustworthy. Shuffle first, so ordering (all spam collected last month) does not put one class entirely in the test set. Size the test set big enough to trust — 20–30% is a common starting point; a 5-example test set makes every score jump in 20% steps. Stratify: keep the same class proportions in both parts, so a rare class does not vanish from the test set by luck. And prevent leakage: nothing derived from the test set — averages, vocabularies, duplicate copies of test rows — may sneak into training, or the exam is rigged again.'
+      }
+    ],
+    simulationTitle: 'Interactive Simulation · From Raw Rows to an Honest Score',
+    simulationSubtitle:
+      'Step through building a spam-filter dataset and splitting it so the final score actually means something — no API key required.',
+    simulationSteps: [
+      {
+        id: 'collect',
+        label: 'Collect',
+        short: 'Rows in',
+        title: '01 / Collect — 1,000 Labelled Emails',
+        description: 'You gather 1,000 past emails that humans already labelled: 700 legitimate (ham), 300 spam. Labels are the expensive part — someone had to decide each answer.',
+        taskState: 'Dataset: 1,000 rows · 70% ham · 30% spam. No model yet.',
+        toolCall: 'emails = load_labelled_inbox() // 1000 rows',
+        sampleOutput: '[DATA] 1,000 examples with known answers. This is supervised learning fuel.'
+      },
+      {
+        id: 'features',
+        label: 'Features',
+        short: 'Inputs vs answer',
+        title: '02 / Features — Inputs the Model May Use',
+        description: 'Each email becomes feature columns: counts of words like "free" and "winner", number of links, sender reputation. The label column (spam/ham) is the answer — never an input.',
+        taskState: 'Features: word counts, link count, sender score. Label: spam | ham.',
+        toolCall: 'X, y = emails[features], emails["label"]',
+        sampleOutput: '[FEATURES] X = inputs, y = answer. Mixing them up is leakage.'
+      },
+      {
+        id: 'shuffle',
+        label: 'Shuffle',
+        short: 'Break ordering',
+        title: '03 / Shuffle — Destroy Accidental Patterns',
+        description: 'The inbox was sorted by date, and last month had a spam wave. Splitting without shuffling would put mostly spam in the test set and lie to you.',
+        taskState: 'Rows randomly reordered with a fixed seed, so the split is reproducible.',
+        toolCall: 'emails = shuffle(emails, seed = 42)',
+        sampleOutput: '[SHUFFLE] Order no longer carries information. Seed saved for reproducibility.'
+      },
+      {
+        id: 'split',
+        label: 'Split',
+        short: 'Hide the exam',
+        title: '04 / Split — 80% Train, 20% Test, Stratified',
+        description: '800 emails go to training; 200 are locked away as the test set. Stratification keeps both parts at 70/30 ham/spam, so the exam resembles the real inbox.',
+        taskState: 'Train: 560 ham + 240 spam. Test: 140 ham + 60 spam. Test set untouched.',
+        toolCall: 'train, test = stratified_split(emails, test_size = 0.2)',
+        sampleOutput: '[SPLIT] The model will never see the 200 test emails during training.'
+      },
+      {
+        id: 'train',
+        label: 'Train',
+        short: 'Learn pattern',
+        title: '05 / Train — Learn From 800, Memorise Nothing Else',
+        description: 'The model fits patterns in the training set: "winner" + many links + unknown sender usually means spam. Its training score is 99% — and almost meaningless.',
+        taskState: 'Training accuracy: 99%. Suspiciously perfect — memorisation is possible.',
+        toolCall: 'model.fit(train.X, train.y)',
+        sampleOutput: '[TRAIN] 99% on seen data proves little. Time for the real exam.'
+      },
+      {
+        id: 'test',
+        label: 'Test',
+        short: 'Honest grade',
+        title: '06 / Test — The Score You Can Trust',
+        description: 'On the 200 unseen emails the model scores 94%. That number — not 99% — estimates performance on tomorrow\'s inbox. A big train/test gap is the overfitting alarm.',
+        taskState: 'Test accuracy: 94% on never-seen emails. Gap of 5 points = mild overfitting.',
+        toolCall: 'score = model.evaluate(test.X, test.y) // 0.94',
+        sampleOutput: '[TEST] Honest score: 94%. The split turned a vanity metric into evidence.'
+      }
+    ],
+    splitWidget: true,
+    practicalExample: {
+      title: 'The 100% model that failed in production',
+      context:
+        'A team trains a churn model and reports 99.8% accuracy — graded on its training data. Deployed, it performs barely better than guessing, because it memorised customer IDs instead of learning behaviour. With a proper held-out test set, the lie would have shown up in minutes: training 99.8%, test 61%. Try the explorer below: shrink the test set and watch the class counts wobble; turn stratification off and re-split until a class nearly disappears from the test set — that is the luck a good split removes.'
+    },
+    codeExample: {
+      filename: 'train_test_split.js',
+      language: 'javascript',
+      code: `// Stratified train/test split with a seeded shuffle (reproducible!)
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function stratifiedSplit(rows, testRatio = 0.2, seed = 42) {
+  const rand = mulberry32(seed);
+  const byLabel = {};
+  for (const row of rows) (byLabel[row.label] ??= []).push(row);
+
+  const train = [], test = [];
+  for (const group of Object.values(byLabel)) {
+    // Fisher-Yates shuffle inside each class, then cut proportionally
+    for (let i = group.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [group[i], group[j]] = [group[j], group[i]];
+    }
+    const cut = Math.round(group.length * testRatio);
+    test.push(...group.slice(0, cut));   // hidden exam
+    train.push(...group.slice(cut));     // what the model may learn from
+  }
+  return { train, test };
+}
+
+// Golden rule: fit preprocessing (means, vocab) on train ONLY,
+// then apply to test — otherwise information leaks across the split.`
+    },
+    challenge: {
+      question:
+        'Your model scores 99% on its training data but 71% on the held-out test set. What is the best interpretation?',
+      options: [
+        {
+          id: 'a',
+          label: 'The test set must be broken, because the model clearly learned the task.',
+          correct: false,
+          feedback: 'The test set is doing its job. A 28-point gap is the classic signature of overfitting, not a broken exam.'
+        },
+        {
+          id: 'b',
+          label: 'The model memorised training examples instead of learning a general pattern — it is overfitting.',
+          correct: true,
+          feedback: 'Correct. High train score + much lower test score = memorisation. Fixes: more data, simpler model, regularisation, better features.'
+        },
+        {
+          id: 'c',
+          label: 'You should train on the test set too, so both scores become 99%.',
+          correct: false,
+          feedback: 'That destroys your only honest measurement. Once the exam is in the training data, no score can be trusted.'
+        }
+      ]
+    },
+    takeaways: [
+      'A dataset = rows (examples) × features (inputs) + a label (the answer).',
+      'Grading on training data measures memorisation; a held-out test set measures learning.',
+      'Shuffle, use a big-enough test set (≈20–30%), and stratify to preserve class balance.',
+      'Leakage — test information sneaking into training — silently rigs the exam.',
+      'Tomorrow (Day 006): supercomputing starter — CPU vs GPU vs cluster.'
+    ]
   }
 ];
 
