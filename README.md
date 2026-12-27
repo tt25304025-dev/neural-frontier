@@ -98,6 +98,19 @@ No empty commits. No dummy changes. The contribution graph is the side effect; t
 - Self-check challenge: interpreting a 99% train / 71% test score gap;
   code example `train_test_split.js` (seeded stratified split, leakage warning).
 
+### Day 006 — CPU vs GPU vs cluster: why parallelism wins (2026-12-27)
+
+- Added the Day 006 Supercomputing starter lesson: CPU as a few latency-optimised
+  generalist cores, GPU as thousands of SIMT lanes built for regular matrix maths,
+  and clusters as many machines that pay a communication tax on every step.
+- New **parallel speedup explorer**: drag the serial-work fraction (0–50%) and the
+  worker count (1 → 4096, CPU cores to GPU lanes) to see Amdahl's Law live —
+  speedup bars for 1/8/64/512/4096 workers, job time from a 100s baseline,
+  efficiency, and the hard ceiling (10% serial ⇒ 10× maximum, ever).
+  Runs entirely in the browser.
+- Self-check challenge: maximum speedup for a 10%-serial job on unlimited workers;
+  code example `amdahl.js`.
+
 ## Tech stack
 
 - HTML5

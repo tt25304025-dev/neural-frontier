@@ -2300,3 +2300,76 @@ a {
     width: 120px;
   }
 }
+
+/* Day 006 — Parallel Speedup Explorer (Amdahl's Law) */
+.parallel-widget {
+  background: #080C14;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.parallel-widget .split-control input[type='range'] {
+  accent-color: var(--amber);
+}
+
+.parallel-bars {
+  display: grid;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  margin-bottom: var(--space-3);
+}
+
+.parallel-row {
+  display: grid;
+  grid-template-columns: 170px 1fr 64px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.parallel-row.is-active {
+  color: var(--text);
+}
+
+.parallel-track {
+  display: block;
+  height: 14px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.parallel-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.55), var(--amber));
+  transition: width 160ms ease;
+}
+
+.parallel-row.is-active .parallel-fill {
+  background: linear-gradient(90deg, var(--amber), #FBBF24);
+}
+
+.parallel-value {
+  text-align: right;
+  color: var(--amber);
+}
+
+@media (max-width: 640px) {
+  .parallel-row {
+    grid-template-columns: 110px 1fr 52px;
+    font-size: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parallel-fill {
+    transition: none;
+  }
+}

@@ -933,6 +933,163 @@ function stratifiedSplit(rows, testRatio = 0.2, seed = 42) {
       'Leakage — test information sneaking into training — silently rigs the exam.',
       'Tomorrow (Day 006): supercomputing starter — CPU vs GPU vs cluster.'
     ]
+  },
+  {
+    day: 6,
+    published: true,
+    publishedDate: '2026-12-27',
+    phaseId: 'phase-1',
+    trackId: 'supercomputing',
+    trackLabel: 'Supercomputing · Phase 01 Foundations',
+    title: 'CPU vs GPU vs cluster: why parallelism wins',
+    readingTime: '9 min read',
+    summary:
+      'Training an LLM is mostly one operation repeated trillions of times: multiply-add on matrices. Today: why a CPU is a few brilliant generalists, a GPU is thousands of simple workers doing the same maths in lockstep, a cluster is many machines that must talk — and why Amdahl\'s Law caps every speedup.',
+    objectives: [
+      'Contrast CPU and GPU design: latency-optimised few cores vs throughput-optimised thousands of lanes.',
+      'Explain why matrix multiplication — the core of neural networks — maps so well onto a GPU.',
+      'Use Amdahl\'s Law to predict the maximum speedup from adding workers, and name what limits a cluster.'
+    ],
+    explanation: [
+      {
+        heading: 'CPU: a few brilliant generalists',
+        body: 'A CPU core is built to finish one complicated, unpredictable stream of instructions as fast as possible: big caches, branch prediction, out-of-order execution. A modern CPU has roughly 8–64 such cores. That is perfect for operating systems, databases, and control flow — work full of decisions where the next step depends on the last. But each core is expensive in silicon and power, so you cannot simply stamp out ten thousand of them.'
+      },
+      {
+        heading: 'GPU: thousands of simple workers in lockstep',
+        body: 'A GPU makes the opposite trade. It packs thousands of small arithmetic lanes that all execute the same instruction on different data at once (SIMT). Each lane is weak and hates branching, but together they deliver enormous throughput on regular maths. Neural networks are exactly that: a matrix multiply is millions of independent multiply-adds with no decisions between them. That is why the same training step that crawls on a CPU flies on a GPU — not because the GPU is smarter, but because the work is embarrassingly parallel.'
+      },
+      {
+        heading: 'Cluster: many machines, and the cost of talking',
+        body: 'When one GPU is not enough, you split the work across many GPUs in many machines — a cluster. Now a new cost appears: communication. Workers must exchange gradients or activations over NVLink or a network, and while they talk, they are not computing. Worse, Amdahl\'s Law sets a hard ceiling: if 10% of a job is inherently serial (loading data, synchronising, the final reduction), no number of workers can speed it up more than 10×. Supercomputing is therefore two skills at once — parallelising the maths, and shrinking the serial and communication parts.'
+      }
+    ],
+    simulationTitle: 'Interactive Simulation · From One Core to a Cluster',
+    simulationSubtitle:
+      'Step through scaling one matrix-heavy training job from a single CPU core to a GPU cluster — and watch where the speedup stops.',
+    simulationSteps: [
+      {
+        id: 'serial',
+        label: 'Serial',
+        short: 'One core',
+        title: '01 / Serial — One Core, 100 Seconds',
+        description: 'A training step needs a big matrix multiply. On one CPU core it takes 100 seconds: 90 seconds of parallelisable maths, 10 seconds of serial setup and bookkeeping.',
+        taskState: 'Job: 100s total · 90s parallel maths · 10s serial (10%).',
+        toolCall: 'run(job, workers = 1) // 100s',
+        sampleOutput: '[SERIAL] Baseline set. The 10 serial seconds will matter soon.'
+      },
+      {
+        id: 'cpu',
+        label: 'CPU',
+        short: '8 cores',
+        title: '02 / CPU — 8 Cores, ~21 Seconds',
+        description: 'Split the maths across 8 CPU cores: 90/8 ≈ 11s of maths plus the same 10 serial seconds. Speedup is ~4.7×, not 8× — the serial part did not shrink.',
+        taskState: 'Time: 10 + 90/8 = 21.25s · speedup 4.7× · efficiency 59%.',
+        toolCall: 'run(job, workers = 8) // CPU cores',
+        sampleOutput: '[CPU] 4.7x faster. Amdahl is already visible.'
+      },
+      {
+        id: 'gpu',
+        label: 'GPU',
+        short: 'Thousands of lanes',
+        title: '03 / GPU — Thousands of Lanes, ~10 Seconds',
+        description: 'A GPU throws thousands of lanes at the matrix. The maths nearly vanishes (90/4096 ≈ 0.02s) — but the 10 serial seconds remain, so total time floors at ~10s.',
+        taskState: 'Time: 10 + 90/4096 ≈ 10.02s · speedup ~10× · the ceiling.',
+        toolCall: 'run(job, workers = 4096) // GPU lanes',
+        sampleOutput: '[GPU] Maths is free now. Serial work is the whole job.'
+      },
+      {
+        id: 'memory',
+        label: 'Memory',
+        short: 'Feeding lanes',
+        title: '04 / Memory — Lanes Starve Without Data',
+        description: 'Thousands of lanes need data constantly. If memory bandwidth cannot feed them, lanes idle waiting. Real GPU performance is often bandwidth-bound, not maths-bound — which is why data layout and batching matter as much as core count.',
+        taskState: 'Bottleneck shifts: arithmetic → memory bandwidth.',
+        toolCall: 'profile(job) // utilisation 41%, waiting on memory',
+        sampleOutput: '[PROFILE] More lanes will not help. Feed the ones you have.'
+      },
+      {
+        id: 'cluster',
+        label: 'Cluster',
+        short: 'Many GPUs',
+        title: '05 / Cluster — 64 GPUs Must Talk',
+        description: 'Split across 64 GPUs and each computes a shard, then all must exchange and combine gradients before the next step. That synchronisation is new serial time — communication can eat the gains if shards get too small.',
+        taskState: 'Compute per GPU tiny · gradient sync now a visible slice.',
+        toolCall: 'all_reduce(gradients, gpus = 64) // everyone waits for everyone',
+        sampleOutput: '[CLUSTER] Scaling out adds a talking tax to every step.'
+      },
+      {
+        id: 'amdahl',
+        label: 'Amdahl',
+        short: 'The ceiling',
+        title: '06 / Amdahl — Shrink the Serial Part',
+        description: 'With 10% serial, 10× is the absolute ceiling — infinite workers included. Cut serial work to 1% (faster loading, overlapping communication with compute) and the ceiling jumps to 100×. That is the real supercomputing craft.',
+        taskState: 'Max speedup = 1 / serial fraction. 10% → 10× · 1% → 100×.',
+        toolCall: 'max_speedup(serial = 0.01) // 100x ceiling',
+        sampleOutput: '[AMDAHL] Parallelise the maths, then hunt the serial seconds.'
+      }
+    ],
+    parallelWidget: true,
+    practicalExample: {
+      title: 'Why your laptop GPU trains slowly anyway',
+      context:
+        'A small model on a gaming GPU often shows low GPU utilisation: tiny batches mean little parallel maths per step, while Python overhead, data loading, and kernel-launch costs — the serial fraction — dominate. Bigger batches, more data-loading workers, and fused operations shrink that serial slice, which is why the same GPU can suddenly train several times faster with no new hardware. Try the explorer below: set serial work to 25% and add workers — watch the speedup flatline at 4× no matter how far you push.'
+    },
+    codeExample: {
+      filename: 'amdahl.js',
+      language: 'javascript',
+      code: `// Amdahl's Law: the serial fraction caps every speedup.
+function speedup(serialFraction, workers) {
+  return 1 / (serialFraction + (1 - serialFraction) / workers);
+}
+
+function jobTime(totalSeconds, serialFraction, workers) {
+  return totalSeconds / speedup(serialFraction, workers);
+}
+
+// A 100s job that is 10% serial:
+for (const workers of [1, 8, 64, 512, 4096]) {
+  console.log(workers, jobTime(100, 0.10, workers).toFixed(2) + 's');
+}
+// 1 -> 100.00s   8 -> 21.25s   64 -> 11.41s
+// 512 -> 10.18s  4096 -> 10.02s  (ceiling: 10x, ever)
+
+// Efficiency = speedup / workers. Below ~50%, adding
+// hardware mostly buys heat. Shrink the serial part first:
+// faster data loading, overlap communication with compute,
+// bigger batches so each step has more parallel maths.`
+    },
+    challenge: {
+      question:
+        'A training job is 10% inherently serial. You move it from 1 worker to a cluster with effectively unlimited workers. What is the maximum possible speedup?',
+      options: [
+        {
+          id: 'a',
+          label: 'About 10× — the serial 10% becomes the entire runtime.',
+          correct: true,
+          feedback: 'Correct. Amdahl\'s Law: max speedup = 1 / serial fraction = 1 / 0.10 = 10×, no matter how many workers you add.'
+        },
+        {
+          id: 'b',
+          label: 'About 90×, because 90% of the job parallelises.',
+          correct: false,
+          feedback: 'That confuses the parallel share with the ceiling. The parallel part shrinks toward zero; the serial 10% remains, capping speedup at 10×.'
+        },
+        {
+          id: 'c',
+          label: 'Unlimited — enough workers eventually make any job instant.',
+          correct: false,
+          feedback: 'Only a 0% serial job scales without limit. Any serial slice — loading, syncing, reducing — sets a hard floor on runtime.'
+        }
+      ]
+    },
+    takeaways: [
+      'CPU = few latency-optimised cores for decision-heavy work; GPU = thousands of lanes for regular, parallel maths.',
+      'Matrix multiplication is embarrassingly parallel — that is why neural networks live on GPUs.',
+      'Amdahl\'s Law: max speedup = 1 / serial fraction. 10% serial caps you at 10×, forever.',
+      'Clusters add a communication tax; memory bandwidth can starve lanes before maths does.',
+      'Tomorrow (Day 007): quantum starter — qubits and superposition.'
+    ]
   }
 ];
 

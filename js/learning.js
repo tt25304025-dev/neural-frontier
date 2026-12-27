@@ -349,6 +349,35 @@ export function initLearningSystem({ onProgressChange } = {}) {
             <p class="split-note" id="split-note"></p>
           </section>` : ''}
 
+          ${lesson.parallelWidget ? `
+          <section class="lesson-block parallel-widget" aria-label="Parallel speedup explorer">
+            <div class="simulator-header">
+              <div>
+                <h3 class="block-eyebrow">Try It · Parallel Speedup Explorer</h3>
+                <p class="simulator-subtitle">
+                  A 100-second job with a serial slice that no worker count can shrink.
+                  Drag the serial fraction and the worker count (CPU cores → GPU lanes →
+                  cluster) and watch Amdahl's Law flatten the speedup curve.
+                </p>
+              </div>
+              <span class="sim-badge">AMDAHL'S LAW · RUNS LOCALLY</span>
+            </div>
+            <div class="split-controls">
+              <label class="split-control" for="parallel-serial">
+                <span>Serial work <span class="mono" id="parallel-serial-value">10%</span></span>
+                <input type="range" id="parallel-serial" min="0" max="50" step="1" value="10" />
+              </label>
+              <label class="split-control" for="parallel-workers">
+                <span>Workers <span class="mono" id="parallel-workers-value">8</span></span>
+                <input type="range" id="parallel-workers" min="0" max="12" step="1" value="3" />
+              </label>
+            </div>
+            <div class="parallel-bars" id="parallel-bars" role="img"
+              aria-label="Speedup bars for 1, 8, 64, 512 and 4096 workers"></div>
+            <div class="split-stats" id="parallel-stats" aria-live="polite"></div>
+            <p class="split-note" id="parallel-note"></p>
+          </section>` : ''}
+
           <section class="lesson-block" aria-label="Practical example and code">
             <h3 class="block-eyebrow">Practical Example</h3>
             <div class="practical-box">
@@ -474,6 +503,7 @@ export function initLearningSystem({ onProgressChange } = {}) {
     if (lesson.tokenWidget) initTokenWidget();
     if (lesson.embeddingWidget) initEmbeddingWidget();
     if (lesson.splitWidget) initSplitWidget();
+    if (lesson.parallelWidget) initParallelWidget();
   }
 
   // Heuristic token estimate: ASCII ~4 chars/token, non-ASCII ~1.5 chars/token.
@@ -779,6 +809,82 @@ export function initLearningSystem({ onProgressChange } = {}) {
       render();
     });
 
+    render();
+  }
+
+  // Amdahl's Law explorer: speedup = 1 / (serial + (1 - serial) / workers).
+  function initParallelWidget() {
+    const serialEl = document.getElementById('parallel-serial');
+    const serialValueEl = document.getElementById('parallel-serial-value');
+    const workersEl = document.getElementById('parallel-workers');
+    const workersValueEl = document.getElementById('parallel-workers-value');
+    const barsEl = document.getElementById('parallel-bars');
+    const statsEl = document.getElementById('parallel-stats');
+    const noteEl = document.getElementById('parallel-note');
+    if (!serialEl || !serialValueEl || !workersEl || !workersValueEl || !barsEl || !statsEl || !noteEl) return;
+
+    const presets = [
+      { workers: 1, label: '1 worker' },
+      { workers: 8, label: '8 · CPU cores' },
+      { workers: 64, label: '64 · big CPU / small GPU' },
+      { workers: 512, label: '512 · GPU lanes' },
+      { workers: 4096, label: '4096 · GPU / cluster' }
+    ];
+    const speedup = (serial, workers) => 1 / (serial + (1 - serial) / workers);
+
+    function render() {
+      const serial = Number(serialEl.value) / 100;
+      const workers = 2 ** Number(workersEl.value);
+      serialValueEl.textContent = `${serialEl.value}%`;
+      workersValueEl.textContent = workers.toLocaleString();
+
+      const ceiling = serial > 0 ? 1 / serial : Infinity;
+      const scale = Number.isFinite(ceiling) ? ceiling : speedup(serial, 4096);
+      barsEl.innerHTML = presets
+        .map(({ workers: w, label }) => {
+          const s = speedup(serial, w);
+          const width = Math.max(2, Math.min(100, (s / scale) * 100));
+          const active = w === workers ? ' is-active' : '';
+          return `<div class="parallel-row${active}">
+            <span class="parallel-label mono">${label}</span>
+            <span class="parallel-track"><span class="parallel-fill" style="width:${width}%"></span></span>
+            <span class="parallel-value mono">${s.toFixed(1)}×</span>
+          </div>`;
+        })
+        .join('');
+      barsEl.setAttribute(
+        'aria-label',
+        `With ${serialEl.value}% serial work, speedup at 4096 workers is ` +
+          `${speedup(serial, 4096).toFixed(1)} times` +
+          (Number.isFinite(ceiling) ? `, approaching a hard ceiling of ${ceiling.toFixed(1)} times.` : '.')
+      );
+
+      const s = speedup(serial, workers);
+      const stat = (label, value) =>
+        `<div class="token-stat"><span class="mono token-stat-value">${value}</span><span class="token-stat-label">${label}</span></div>`;
+      statsEl.innerHTML =
+        stat('speedup', `${s.toFixed(1)}×`) +
+        stat('job time (from 100s)', `${(100 / s).toFixed(1)}s`) +
+        stat('efficiency', `${Math.round((s / workers) * 100)}%`) +
+        stat('max possible speedup', Number.isFinite(ceiling) ? `${ceiling.toFixed(1)}×` : '∞');
+
+      if (serial === 0) {
+        noteEl.textContent =
+          'Zero serial work is the fantasy case: speedup equals worker count forever. Real jobs always have loading, synchronisation, or a final reduction — drag serial above 0% and watch the ceiling appear.';
+      } else if (s / workers < 0.1) {
+        noteEl.textContent =
+          `Efficiency is under 10%: most added workers sit idle behind the ${serialEl.value}% serial slice. More hardware buys heat, not time — shrink the serial part instead.`;
+      } else if (workers >= 512) {
+        noteEl.textContent =
+          `You are near the ${ceiling.toFixed(1)}× ceiling set by the ${serialEl.value}% serial fraction. Doubling workers again would barely move the bar — Amdahl's Law in action.`;
+      } else {
+        noteEl.textContent =
+          `At ${workers.toLocaleString()} workers the job runs ${s.toFixed(1)}× faster. Keep adding workers and watch each doubling buy less, until the ${ceiling.toFixed(1)}× ceiling stops you.`;
+      }
+    }
+
+    serialEl.addEventListener('input', render);
+    workersEl.addEventListener('input', render);
     render();
   }
 
