@@ -111,6 +111,20 @@ No empty commits. No dummy changes. The contribution graph is the side effect; t
 - Self-check challenge: maximum speedup for a 10%-serial job on unlimited workers;
   code example `amdahl.js`.
 
+### Day 007 — Qubits & superposition: probability with a direction (2026-12-28)
+
+- Added the Day 007 Quantum Computing starter lesson: qubit states as amplitudes
+  (`|ψ⟩ = α|0⟩ + β|1⟩`, `|α|² + |β|² = 1`), measurement collapse, why superposition
+  is not "every answer at once", and interference as the actual engine of quantum
+  algorithms.
+- New **Bloch sphere explorer**: drag θ (0–180°) to set P(0) = cos²(θ/2) and φ
+  (0–360°) to spin the phase around the equator, with |0⟩/|1⟩/|+⟩/|−⟩/|+i⟩ presets,
+  a live SVG state vector, amplitude equation, probability bars, and
+  prepare-and-measure shot batches (1 or 100) whose observed frequencies converge
+  on |α|² and |β|². Runs entirely in the browser.
+- Self-check challenge: why |+⟩ and |−⟩ are different states despite identical
+  50/50 measurement odds; code example `qubit_state.js`.
+
 ## Tech stack
 
 - HTML5

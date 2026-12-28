@@ -2373,3 +2373,181 @@ a {
     transition: none;
   }
 }
+
+/* Day 007 — Bloch Sphere Explorer (qubits & superposition) */
+.qubit-widget {
+  background: #080C14;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.qubit-widget .split-control input[type='range'] {
+  accent-color: var(--cyan);
+}
+
+.qubit-presets,
+.qubit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: var(--space-3);
+}
+
+.qubit-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 7px 14px;
+}
+
+.qubit-btn:hover {
+  border-color: var(--cyan);
+  color: var(--text);
+}
+
+.qubit-btn:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.qubit-btn-primary {
+  border-color: rgba(56, 217, 255, 0.5);
+  color: var(--cyan);
+}
+
+.qubit-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 340px) 1fr;
+  gap: var(--space-4);
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  margin-bottom: var(--space-3);
+}
+
+.qubit-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.qubit-sphere-outline {
+  fill: rgba(56, 217, 255, 0.04);
+  stroke: rgba(56, 217, 255, 0.45);
+  stroke-width: 1.5;
+}
+
+.qubit-sphere-grid {
+  fill: none;
+  stroke: rgba(56, 217, 255, 0.22);
+  stroke-dasharray: 4 4;
+}
+
+.qubit-axis {
+  stroke: rgba(226, 232, 240, 0.35);
+  stroke-width: 1;
+}
+
+.qubit-axis-faint {
+  stroke: rgba(226, 232, 240, 0.18);
+}
+
+.qubit-label {
+  fill: var(--text-muted);
+  font-size: 13px;
+}
+
+.qubit-vector {
+  stroke: var(--cyan);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.qubit-point {
+  fill: var(--cyan);
+  stroke: #080C14;
+  stroke-width: 2;
+}
+
+.qubit-center {
+  fill: var(--text-muted);
+}
+
+.qubit-equation {
+  color: var(--text);
+  font-size: 1rem;
+  margin: 0 0 var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.qubit-probs {
+  display: grid;
+  gap: 8px;
+  margin-bottom: var(--space-3);
+}
+
+.qubit-prob-row {
+  display: grid;
+  grid-template-columns: 96px 1fr 58px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.qubit-prob-track {
+  display: block;
+  height: 14px;
+  background: rgba(56, 217, 255, 0.08);
+  border: 1px solid rgba(56, 217, 255, 0.3);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.qubit-prob-fill {
+  display: block;
+  height: 100%;
+  transition: width 160ms ease;
+}
+
+.qubit-prob-fill.is-zero {
+  background: linear-gradient(90deg, rgba(56, 217, 255, 0.55), var(--cyan));
+}
+
+.qubit-prob-fill.is-one {
+  background: linear-gradient(90deg, rgba(167, 139, 250, 0.55), #A78BFA);
+}
+
+.qubit-prob-value {
+  text-align: right;
+  color: var(--text);
+}
+
+.qubit-last {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .qubit-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .qubit-prob-row {
+    grid-template-columns: 84px 1fr 52px;
+    font-size: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qubit-prob-fill {
+    transition: none;
+  }
+}

@@ -1090,6 +1090,177 @@ for (const workers of [1, 8, 64, 512, 4096]) {
       'Clusters add a communication tax; memory bandwidth can starve lanes before maths does.',
       'Tomorrow (Day 007): quantum starter — qubits and superposition.'
     ]
+  },
+  {
+    day: 7,
+    published: true,
+    publishedDate: '2026-12-28',
+    phaseId: 'phase-1',
+    trackId: 'quantum-computing',
+    trackLabel: 'Quantum Computing · Phase 01 Foundations',
+    title: 'Qubits & superposition: probability with a direction',
+    readingTime: '9 min read',
+    summary:
+      'A classical bit is 0 or 1. A qubit is described by two amplitudes, α and β, whose squared sizes are the probabilities of measuring 0 or 1 — and whose relative phase, invisible to a single measurement, is where quantum algorithms do their work. Today: superposition without the mysticism, drawn on the Bloch sphere.',
+    objectives: [
+      'Write a qubit state as |ψ⟩ = α|0⟩ + β|1⟩ and read measurement probabilities as |α|² and |β|².',
+      'Explain superposition as a weighted combination of basis states — not "both answers stored for free".',
+      'Use the Bloch sphere: polar angle θ sets the 0/1 probabilities, phase φ sets the direction around the equator.'
+    ],
+    explanation: [
+      {
+        heading: 'From a bit to a qubit: amplitudes, not just probabilities',
+        body: 'A classical bit holds exactly one of two values. A qubit state is written |ψ⟩ = α|0⟩ + β|1⟩, where α and β are amplitudes (in general complex numbers) obeying |α|² + |β|² = 1. Measurement is where probability enters: you observe 0 with probability |α|² and 1 with probability |β|², and afterwards the qubit is left in whichever state you saw — the superposition is gone. That normalisation rule is the whole budget: amplitudes can shift between 0 and 1, but the total probability is always exactly 1.'
+      },
+      {
+        heading: 'Superposition is not "trying every answer at once"',
+        body: 'The popular slogan misleads. A qubit in equal superposition, (|0⟩ + |1⟩)/√2, does not let you read both answers — one measurement still returns a single bit, 50/50. The power of quantum computing comes from interference: amplitudes, unlike probabilities, can be negative or complex, so paths can cancel as well as add. Algorithms choreograph rotations and phase shifts so that wrong answers interfere destructively and right answers constructively before anyone measures. Superposition supplies the amplitudes; interference is the computation.'
+      },
+      {
+        heading: 'The Bloch sphere: θ for probability, φ for phase',
+        body: 'Every single-qubit state is a point on a sphere. The north pole is |0⟩, the south pole is |1⟩, and the polar angle θ from the north pole fixes the measurement odds: P(0) = cos²(θ/2), P(1) = sin²(θ/2). The equator (θ = 90°) is every 50/50 state — but they are not all the same state. The azimuthal angle φ, the phase, distinguishes |+⟩ (φ = 0°) from |−⟩ (φ = 180°) and |+i⟩ (φ = 90°): identical measurement odds in the 0/1 basis, completely different behaviour once gates rotate them. Phase is invisible until interference makes it visible — that is the idea to carry into circuits.'
+      }
+    ],
+    simulationTitle: 'Interactive Simulation · Prepare, Rotate, Measure',
+    simulationSubtitle:
+      'Step through one qubit from preparation to measurement — and see why a single shot tells you almost nothing, but a thousand shots reveal the state.',
+    simulationSteps: [
+      {
+        id: 'prepare',
+        label: 'Prepare',
+        short: 'Start at |0⟩',
+        title: '01 / Prepare — Every Qubit Starts at the North Pole',
+        description: 'Hardware resets the qubit to |0⟩: α = 1, β = 0. Measure now and you get 0 with certainty. All quantum programs start from a known state like this.',
+        taskState: 'State: |ψ⟩ = |0⟩ · P(0) = 100% · P(1) = 0%.',
+        toolCall: 'qubit.reset() // |0>',
+        sampleOutput: '[PREPARE] North pole of the Bloch sphere. No randomness yet.'
+      },
+      {
+        id: 'rotate',
+        label: 'Rotate',
+        short: 'Hadamard gate',
+        title: '02 / Rotate — Hadamard Tips It to the Equator',
+        description: 'A Hadamard gate rotates |0⟩ to |+⟩ = (|0⟩ + |1⟩)/√2: θ = 90°, φ = 0°. Both amplitudes now have magnitude 1/√2 ≈ 0.707.',
+        taskState: 'State: |+⟩ · α = β = 0.707 · P(0) = P(1) = 50%.',
+        toolCall: 'qubit.hadamard() // |0> -> |+>',
+        sampleOutput: '[ROTATE] Equal superposition. Still nothing has been measured.'
+      },
+      {
+        id: 'phase',
+        label: 'Phase',
+        short: 'Turn φ',
+        title: '03 / Phase — Same Odds, Different State',
+        description: 'A phase gate spins the state around the vertical axis from |+⟩ (φ = 0°) to |−⟩ (φ = 180°). The 0/1 odds stay 50/50 — but the sign of β flipped, and future gates will feel that difference.',
+        taskState: 'State: |−⟩ = (|0⟩ − |1⟩)/√2 · P(0) = P(1) = 50% · φ = 180°.',
+        toolCall: 'qubit.phase(180) // |+> -> |->',
+        sampleOutput: '[PHASE] Invisible to this measurement. Decisive for interference.'
+      },
+      {
+        id: 'measure',
+        label: 'Measure',
+        short: 'One shot',
+        title: '04 / Measure — One Shot, One Bit, State Collapses',
+        description: 'Measurement returns a single classical bit sampled from |α|² and |β|², and leaves the qubit in that basis state. The amplitudes you carefully prepared are consumed.',
+        taskState: 'Outcome: 1 (this time) · qubit now |1⟩ · superposition gone.',
+        toolCall: 'bit = qubit.measure() // 0 or 1, weighted by |amplitude|^2',
+        sampleOutput: '[MEASURE] One bit of information out. To sample again, re-prepare.'
+      },
+      {
+        id: 'shots',
+        label: 'Shots',
+        short: 'Repeat 1,000×',
+        title: '05 / Shots — Statistics Reveal the Amplitudes',
+        description: 'Quantum programs run the same circuit thousands of times ("shots") and count outcomes. With θ = 60°, P(0) = cos²(30°) = 75%, so roughly 750 of 1,000 shots return 0.',
+        taskState: 'θ = 60° · expected counts ≈ 750 zeros / 250 ones per 1,000 shots.',
+        toolCall: 'counts = run_circuit(shots = 1000)',
+        sampleOutput: '[SHOTS] Frequencies estimate probabilities. More shots, sharper estimate.'
+      },
+      {
+        id: 'interfere',
+        label: 'Interfere',
+        short: 'Why it matters',
+        title: '06 / Interfere — Amplitudes Can Cancel',
+        description: 'Apply Hadamard to |+⟩ and you return to |0⟩ with certainty; apply it to |−⟩ and you land on |1⟩. Same 50/50 odds, opposite certain outcomes — phase-driven interference, the engine every quantum algorithm exploits.',
+        taskState: 'H|+⟩ = |0⟩ · H|−⟩ = |1⟩ · phase decided everything.',
+        toolCall: 'qubit.hadamard() // interference: amplitudes add or cancel',
+        sampleOutput: '[INTERFERE] Probabilities never cancel. Amplitudes do. That is the trick.'
+      }
+    ],
+    qubitWidget: true,
+    practicalExample: {
+      title: 'Reading a quantum result like a data scientist',
+      context:
+        'A quantum experiment almost never reports "the answer" — it reports counts: 7,412 zeros and 2,588 ones from 10,000 shots, estimating P(0) ≈ 74%. Judging whether that matches a predicted 75% is ordinary statistics (Day 005 thinking): the standard error at 10,000 shots is about 0.43%, so 74.1% is roughly two standard errors low — worth a second look, not a headline. Try the explorer below: set θ = 60° (P(0) = 75%), fire 100 shots at a time, and watch the observed frequency wobble around 75% before settling as shots accumulate. Then keep θ = 90° and sweep φ: the odds never move, yet |+⟩, |−⟩, and |+i⟩ are genuinely different states.'
+    },
+    codeExample: {
+      filename: 'qubit_state.js',
+      language: 'javascript',
+      code: `// A qubit on the Bloch sphere: theta sets the odds,
+// phi (phase) sets the direction around the equator.
+function qubitState(thetaDeg, phiDeg) {
+  const theta = (thetaDeg * Math.PI) / 180;
+  const phi = (phiDeg * Math.PI) / 180;
+
+  const alpha = Math.cos(theta / 2);          // real by convention
+  const betaMag = Math.sin(theta / 2);
+  const beta = {                               // beta = |beta| * e^(i*phi)
+    re: betaMag * Math.cos(phi),
+    im: betaMag * Math.sin(phi)
+  };
+
+  return {
+    alpha,
+    beta,
+    p0: alpha ** 2,                            // |alpha|^2
+    p1: beta.re ** 2 + beta.im ** 2            // |beta|^2
+    // invariant: p0 + p1 === 1 (within float error)
+  };
+}
+
+function measure(thetaDeg, phiDeg, shots = 1000) {
+  const { p0 } = qubitState(thetaDeg, phiDeg);
+  let zeros = 0;
+  for (let i = 0; i < shots; i++) {
+    if (Math.random() < p0) zeros++;           // each shot re-prepares
+  }
+  return { zeros, ones: shots - zeros };
+}
+
+console.log(qubitState(90, 0));    // |+>  p0 = p1 = 0.5
+console.log(qubitState(90, 180));  // |->  same odds, beta sign flipped
+console.log(measure(60, 0));       // ~750 zeros / 250 ones`
+    },
+    challenge: {
+      question:
+        'Two qubits are prepared as |+⟩ = (|0⟩ + |1⟩)/√2 and |−⟩ = (|0⟩ − |1⟩)/√2. Measured immediately in the 0/1 basis, both give 50/50 odds. Are they the same state?',
+      options: [
+        {
+          id: 'a',
+          label: 'Yes — identical measurement probabilities mean identical states.',
+          correct: false,
+          feedback: 'Probabilities hide the phase. |+⟩ and |−⟩ sit on opposite sides of the Bloch equator (φ = 0° vs 180°), and a Hadamard gate sends them to opposite certain outcomes, |0⟩ vs |1⟩.'
+        },
+        {
+          id: 'b',
+          label: 'No — they differ in phase (φ = 0° vs 180°), which interference can reveal.',
+          correct: true,
+          feedback: 'Correct. Same |α|² and |β|², different relative phase. Amplitudes carry sign/phase; probabilities do not — and that difference is what quantum algorithms exploit.'
+        },
+        {
+          id: 'c',
+          label: 'No — |−⟩ measures 1 more often because of the minus sign.',
+          correct: false,
+          feedback: 'The minus sign is in the amplitude, and probability squares it away: |−1/√2|² = 1/2. Both states measure 50/50 in this basis.'
+        }
+      ]
+    },
+    takeaways: [
+      'A qubit state |ψ⟩ = α|0⟩ + β|1⟩ obeys |α|² + |β|² = 1; measurement samples 0/1 with those squared magnitudes.',
+      'Superposition is not free parallel answers — one measurement returns one bit and collapses the state.',
+      'Bloch sphere: θ sets P(0) = cos²(θ/2); φ (phase) distinguishes equator states like |+⟩, |−⟩, |+i⟩.',
+      'Amplitudes can cancel (interference); probabilities cannot. Algorithms steer interference, then measure.',
+      'Tomorrow (Day 008): accessibility + responsive polish pass across the platform.'
+    ]
   }
 ];
 

@@ -378,6 +378,54 @@ export function initLearningSystem({ onProgressChange } = {}) {
             <p class="split-note" id="parallel-note"></p>
           </section>` : ''}
 
+          ${lesson.qubitWidget ? `
+          <section class="lesson-block qubit-widget" aria-label="Qubit Bloch sphere explorer">
+            <div class="simulator-header">
+              <div>
+                <h3 class="block-eyebrow">Try It · Bloch Sphere Explorer</h3>
+                <p class="simulator-subtitle">
+                  Drag θ (polar angle) to set the measurement odds and φ (phase) to spin
+                  around the equator. Then prepare-and-measure in shots and watch the
+                  observed frequencies converge on |α|² and |β|².
+                </p>
+              </div>
+              <span class="sim-badge">QUBIT STATE · RUNS LOCALLY</span>
+            </div>
+            <div class="split-controls">
+              <label class="split-control" for="qubit-theta">
+                <span>θ polar <span class="mono" id="qubit-theta-value">90°</span></span>
+                <input type="range" id="qubit-theta" min="0" max="180" step="1" value="90" />
+              </label>
+              <label class="split-control" for="qubit-phi">
+                <span>φ phase <span class="mono" id="qubit-phi-value">0°</span></span>
+                <input type="range" id="qubit-phi" min="0" max="360" step="1" value="0" />
+              </label>
+            </div>
+            <div class="qubit-presets" role="group" aria-label="Preset qubit states">
+              <button type="button" class="qubit-btn mono" data-qubit-preset="0,0">|0⟩</button>
+              <button type="button" class="qubit-btn mono" data-qubit-preset="180,0">|1⟩</button>
+              <button type="button" class="qubit-btn mono" data-qubit-preset="90,0">|+⟩</button>
+              <button type="button" class="qubit-btn mono" data-qubit-preset="90,180">|−⟩</button>
+              <button type="button" class="qubit-btn mono" data-qubit-preset="90,90">|+i⟩</button>
+            </div>
+            <div class="qubit-layout">
+              <div class="qubit-sphere" id="qubit-sphere" role="img"
+                aria-label="Bloch sphere showing the current qubit state vector"></div>
+              <div class="qubit-panel">
+                <p class="qubit-equation mono" id="qubit-equation" aria-live="polite"></p>
+                <div class="qubit-probs" id="qubit-probs"></div>
+                <div class="qubit-actions">
+                  <button type="button" class="qubit-btn qubit-btn-primary" id="qubit-measure-1">Measure 1 shot</button>
+                  <button type="button" class="qubit-btn qubit-btn-primary" id="qubit-measure-100">Measure 100 shots</button>
+                  <button type="button" class="qubit-btn" id="qubit-reset-shots">Reset counts</button>
+                </div>
+                <p class="qubit-last mono" id="qubit-last" aria-live="polite">No shots yet — each shot re-prepares the same state, then measures it.</p>
+              </div>
+            </div>
+            <div class="split-stats" id="qubit-stats" aria-live="polite"></div>
+            <p class="split-note" id="qubit-note"></p>
+          </section>` : ''}
+
           <section class="lesson-block" aria-label="Practical example and code">
             <h3 class="block-eyebrow">Practical Example</h3>
             <div class="practical-box">
@@ -504,6 +552,7 @@ export function initLearningSystem({ onProgressChange } = {}) {
     if (lesson.embeddingWidget) initEmbeddingWidget();
     if (lesson.splitWidget) initSplitWidget();
     if (lesson.parallelWidget) initParallelWidget();
+    if (lesson.qubitWidget) initQubitWidget();
   }
 
   // Heuristic token estimate: ASCII ~4 chars/token, non-ASCII ~1.5 chars/token.
@@ -885,6 +934,169 @@ export function initLearningSystem({ onProgressChange } = {}) {
 
     serialEl.addEventListener('input', render);
     workersEl.addEventListener('input', render);
+    render();
+  }
+
+  // Day 007 — Bloch sphere explorer. State |psi> = cos(theta/2)|0> +
+  // e^(i*phi) sin(theta/2)|1>; measurement odds are |alpha|^2 and |beta|^2.
+  // Each shot re-prepares the same state (measurement collapses a real qubit).
+  function initQubitWidget() {
+    const thetaEl = document.getElementById('qubit-theta');
+    const thetaValueEl = document.getElementById('qubit-theta-value');
+    const phiEl = document.getElementById('qubit-phi');
+    const phiValueEl = document.getElementById('qubit-phi-value');
+    const sphereEl = document.getElementById('qubit-sphere');
+    const equationEl = document.getElementById('qubit-equation');
+    const probsEl = document.getElementById('qubit-probs');
+    const statsEl = document.getElementById('qubit-stats');
+    const noteEl = document.getElementById('qubit-note');
+    const lastEl = document.getElementById('qubit-last');
+    if (!thetaEl || !phiEl || !sphereEl || !equationEl || !probsEl || !statsEl || !noteEl || !lastEl) return;
+
+    let shots = { zeros: 0, ones: 0 };
+
+    const fmt = (n) => (Math.abs(n) < 0.0005 ? '0.000' : n.toFixed(3));
+    const signed = (n) => (n < 0 ? `− ${fmt(Math.abs(n))}` : `+ ${fmt(n)}`);
+
+    function state() {
+      const theta = (Number(thetaEl.value) * Math.PI) / 180;
+      const phi = (Number(phiEl.value) * Math.PI) / 180;
+      const alpha = Math.cos(theta / 2);
+      const betaMag = Math.sin(theta / 2);
+      return {
+        thetaDeg: Number(thetaEl.value),
+        phiDeg: Number(phiEl.value),
+        theta,
+        phi,
+        alpha,
+        betaRe: betaMag * Math.cos(phi),
+        betaIm: betaMag * Math.sin(phi),
+        p0: alpha ** 2,
+        p1: betaMag ** 2
+      };
+    }
+
+    function renderSphere(st) {
+      const cx = 160, cy = 130, r = 92;
+      // Bloch vector, then a simple isometric projection to 2-D.
+      const x = Math.sin(st.theta) * Math.cos(st.phi);
+      const y = Math.sin(st.theta) * Math.sin(st.phi);
+      const z = Math.cos(st.theta);
+      const sx = cx + r * (0.88 * x - 0.38 * y);
+      const sy = cy - r * (0.92 * z - 0.28 * y);
+      sphereEl.innerHTML = `
+        <svg viewBox="0 0 320 260" class="qubit-svg" aria-hidden="true" focusable="false">
+          <circle cx="${cx}" cy="${cy}" r="${r}" class="qubit-sphere-outline" />
+          <ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="30" class="qubit-sphere-grid" />
+          <ellipse cx="${cx}" cy="${cy}" rx="30" ry="${r}" class="qubit-sphere-grid" />
+          <line x1="${cx}" y1="${cy - r - 14}" x2="${cx}" y2="${cy + r + 14}" class="qubit-axis" />
+          <line x1="${cx - r - 10}" y1="${cy + 26}" x2="${cx + r + 10}" y2="${cy - 26}" class="qubit-axis qubit-axis-faint" />
+          <text x="${cx + 8}" y="${cy - r - 16}" class="qubit-label mono">|0⟩</text>
+          <text x="${cx + 8}" y="${cy + r + 24}" class="qubit-label mono">|1⟩</text>
+          <text x="${cx + r - 6}" y="${cy - 34}" class="qubit-label mono">|+⟩</text>
+          <text x="${cx - r - 4}" y="${cy + 44}" class="qubit-label mono">|−⟩</text>
+          <line x1="${cx}" y1="${cy}" x2="${sx.toFixed(1)}" y2="${sy.toFixed(1)}" class="qubit-vector" />
+          <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="6" class="qubit-point" />
+          <circle cx="${cx}" cy="${cy}" r="3" class="qubit-center" />
+        </svg>`;
+      sphereEl.setAttribute(
+        'aria-label',
+        `Bloch sphere: theta ${st.thetaDeg} degrees, phi ${st.phiDeg} degrees. ` +
+          `Probability of measuring 0 is ${Math.round(st.p0 * 100)} percent, ` +
+          `probability of measuring 1 is ${Math.round(st.p1 * 100)} percent.`
+      );
+    }
+
+    function render() {
+      const st = state();
+      if (thetaValueEl) thetaValueEl.textContent = `${st.thetaDeg}°`;
+      if (phiValueEl) phiValueEl.textContent = `${st.phiDeg}°`;
+      renderSphere(st);
+
+      const betaText =
+        Math.abs(st.betaIm) < 0.0005
+          ? fmt(st.betaRe)
+          : `(${fmt(st.betaRe)} ${signed(st.betaIm)}i)`;
+      equationEl.textContent = `|ψ⟩ = ${fmt(st.alpha)}|0⟩ + ${betaText}|1⟩`;
+
+      const probRow = (label, p, cls) => `
+        <div class="qubit-prob-row">
+          <span class="qubit-prob-label mono">${label}</span>
+          <span class="qubit-prob-track"><span class="qubit-prob-fill ${cls}" style="width:${(p * 100).toFixed(1)}%"></span></span>
+          <span class="qubit-prob-value mono">${(p * 100).toFixed(1)}%</span>
+        </div>`;
+      probsEl.innerHTML = probRow('P(0) = |α|²', st.p0, 'is-zero') + probRow('P(1) = |β|²', st.p1, 'is-one');
+
+      const total = shots.zeros + shots.ones;
+      const stat = (label, value) =>
+        `<div class="token-stat"><span class="mono token-stat-value">${value}</span><span class="token-stat-label">${label}</span></div>`;
+      statsEl.innerHTML =
+        stat('shots measured', total.toLocaleString()) +
+        stat('zeros observed', total ? `${shots.zeros.toLocaleString()} (${((shots.zeros / total) * 100).toFixed(1)}%)` : '—') +
+        stat('ones observed', total ? `${shots.ones.toLocaleString()} (${((shots.ones / total) * 100).toFixed(1)}%)` : '—') +
+        stat('expected P(0)', `${(st.p0 * 100).toFixed(1)}%`);
+
+      if (st.thetaDeg === 0 || st.thetaDeg === 180) {
+        noteEl.textContent =
+          'At a pole there is no superposition: measurement is certain, and φ means nothing here — every φ at θ = 0° is the same state, |0⟩.';
+      } else if (st.thetaDeg === 90) {
+        noteEl.textContent =
+          `On the equator the odds are locked at 50/50 for every φ — yet φ = ${st.phiDeg}° is a distinct state. Phase only shows itself through interference with later gates, never in a single-basis measurement.`;
+      } else {
+        noteEl.textContent =
+          `θ = ${st.thetaDeg}° gives P(0) = cos²(${(st.thetaDeg / 2).toFixed(0)}°) = ${(st.p0 * 100).toFixed(1)}%. ` +
+          'Fire batches of 100 shots: early frequencies wobble, then converge on the predicted odds as counts grow.';
+      }
+    }
+
+    function measure(count) {
+      const st = state();
+      let last = null;
+      for (let i = 0; i < count; i++) {
+        last = Math.random() < st.p0 ? 0 : 1;
+        if (last === 0) shots.zeros += 1;
+        else shots.ones += 1;
+      }
+      lastEl.textContent =
+        count === 1
+          ? `Last shot: ${last} — one bit out, state collapsed. Re-prepare to sample again.`
+          : `Last batch: ${count} shots added. Frequencies estimate |α|² and |β|² — they never reveal φ.`;
+      render();
+    }
+
+    function resetShots(message) {
+      shots = { zeros: 0, ones: 0 };
+      lastEl.textContent = message;
+    }
+
+    thetaEl.addEventListener('input', () => {
+      resetShots('State changed — counts reset. Each shot re-prepares this state, then measures it.');
+      render();
+    });
+    phiEl.addEventListener('input', () => {
+      resetShots('Phase changed — counts reset. Watch: the odds do not move with φ.');
+      render();
+    });
+    document.querySelectorAll('[data-qubit-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [theta, phi] = btn.getAttribute('data-qubit-preset').split(',').map(Number);
+        thetaEl.value = String(theta);
+        phiEl.value = String(phi);
+        resetShots(`Preset ${btn.textContent.trim()} prepared — counts reset.`);
+        render();
+      });
+    });
+    const measure1 = document.getElementById('qubit-measure-1');
+    const measure100 = document.getElementById('qubit-measure-100');
+    const resetBtn = document.getElementById('qubit-reset-shots');
+    if (measure1) measure1.addEventListener('click', () => measure(1));
+    if (measure100) measure100.addEventListener('click', () => measure(100));
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        resetShots('Counts reset — each shot re-prepares the same state, then measures it.');
+        render();
+      });
+    }
     render();
   }
 
