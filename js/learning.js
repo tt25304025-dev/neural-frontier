@@ -133,7 +133,7 @@ export function initLearningSystem({ onProgressChange } = {}) {
     }
   }
 
-  function renderLesson(dayNumber) {
+  function renderLesson(dayNumber, options = {}) {
     const lesson = publishedLessons.find((l) => l.day === dayNumber) || latestLesson;
     const simSteps = lesson.simulationSteps || AGENT_SIMULATION_STEPS;
     activeDay = lesson.day;
@@ -157,7 +157,7 @@ export function initLearningSystem({ onProgressChange } = {}) {
         </div>
         <div class="lesson-header-main">
           <div>
-            <h2>${lesson.title}</h2>
+            <h2 id="lesson-title" tabindex="-1">${lesson.title}</h2>
             <p class="lesson-summary">${lesson.summary}</p>
           </div>
           <button
@@ -212,9 +212,12 @@ export function initLearningSystem({ onProgressChange } = {}) {
                 <button
                   type="button"
                   role="tab"
+                  id="sim-tab-${idx}"
                   class="loop-node ${idx === 0 ? 'is-active' : ''}"
                   data-sim-step="${idx}"
                   aria-selected="${idx === 0 ? 'true' : 'false'}"
+                  aria-controls="sim-panel"
+                  tabindex="${idx === 0 ? '0' : '-1'}"
                 >
                   <span class="loop-node-idx mono">0${idx + 1}</span>
                   <span class="loop-node-name">${st.label}</span>
@@ -233,11 +236,26 @@ export function initLearningSystem({ onProgressChange } = {}) {
               <div class="sim-progress-meta mono" id="sim-progress-label">Step 1 of ${simSteps.length}</div>
             </div>
 
-            <div class="sim-progress-track" aria-hidden="true">
+            <div
+              class="sim-progress-track"
+              id="sim-progress-track"
+              role="progressbar"
+              aria-label="Simulation progress"
+              aria-valuemin="1"
+              aria-valuemax="${simSteps.length}"
+              aria-valuenow="1"
+              aria-valuetext="Step 1 of ${simSteps.length}"
+            >
               <div class="sim-progress-fill" id="sim-progress-fill" style="width: ${(1 / simSteps.length) * 100}%"></div>
             </div>
 
-            <div class="simulator-inspector" aria-live="polite">
+            <div
+              class="simulator-inspector"
+              id="sim-panel"
+              role="tabpanel"
+              aria-labelledby="sim-tab-0"
+              aria-live="polite"
+            >
               <div class="inspector-stage">
                 <h4 id="sim-step-title"></h4>
                 <p id="sim-step-desc"></p>
@@ -436,7 +454,7 @@ export function initLearningSystem({ onProgressChange } = {}) {
             <div class="code-panel">
               <div class="code-panel-header">
                 <span class="mono">${lesson.codeExample.filename}</span>
-                <button type="button" class="copy-code-btn mono" id="copy-code-btn">Copy code</button>
+                <button type="button" class="copy-code-btn mono" id="copy-code-btn" aria-live="polite">Copy code</button>
               </div>
               <pre><code>${escapeHtml(lesson.codeExample.code)}</code></pre>
             </div>
@@ -450,9 +468,12 @@ export function initLearningSystem({ onProgressChange } = {}) {
             <div class="challenge-options" role="radiogroup" aria-label="Mini challenge options">
               ${lesson.challenge.options
                 .map(
-                  (opt) => `
+                  (opt, optIdx) => `
                 <button
                   type="button"
+                  role="radio"
+                  aria-checked="false"
+                  tabindex="${optIdx === 0 ? '0' : '-1'}"
                   class="challenge-option"
                   data-challenge-opt="${opt.id}"
                 >
@@ -490,6 +511,17 @@ export function initLearningSystem({ onProgressChange } = {}) {
 
     bindLessonInteractions(lesson);
     initAgentSimulator(simSteps);
+
+    // Re-rendering replaces the focused control; put focus somewhere
+    // meaningful instead of dropping keyboard users back at the page top.
+    if (options.focusTitle) {
+      const title = document.getElementById('lesson-title');
+      if (title) title.focus({ preventScroll: true });
+    }
+    if (options.focusCompleteButton) {
+      const completeButton = document.getElementById('toggle-complete-btn');
+      if (completeButton) completeButton.focus({ preventScroll: true });
+    }
   }
 
   function bindLessonInteractions(lesson) {
@@ -503,7 +535,7 @@ export function initLearningSystem({ onProgressChange } = {}) {
         }
         persist();
         updateJourneyOverview();
-        renderLesson(lesson.day);
+        renderLesson(lesson.day, { focusCompleteButton: true });
         if (onProgressChange) onProgressChange();
       });
     }
@@ -524,27 +556,51 @@ export function initLearningSystem({ onProgressChange } = {}) {
     }
 
     const feedbackEl = document.getElementById('challenge-feedback');
-    document.querySelectorAll('[data-challenge-opt]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const optId = btn.getAttribute('data-challenge-opt');
-        const selected = lesson.challenge.options.find((o) => o.id === optId);
-        if (!selected || !feedbackEl) return;
+    const challengeOptions = Array.from(document.querySelectorAll('[data-challenge-opt]'));
 
-        document.querySelectorAll('[data-challenge-opt]').forEach((b) => {
-          b.classList.remove('is-selected', 'is-correct', 'is-wrong');
-        });
-        btn.classList.add('is-selected', selected.correct ? 'is-correct' : 'is-wrong');
+    function selectChallengeOption(btn) {
+      const optId = btn.getAttribute('data-challenge-opt');
+      const selected = lesson.challenge.options.find((o) => o.id === optId);
+      if (!selected || !feedbackEl) return;
 
-        feedbackEl.hidden = false;
-        feedbackEl.className = `challenge-feedback ${selected.correct ? 'is-correct' : 'is-wrong'}`;
-        feedbackEl.textContent = selected.feedback;
+      challengeOptions.forEach((b) => {
+        const isChosen = b === btn;
+        b.classList.remove('is-selected', 'is-correct', 'is-wrong');
+        b.setAttribute('aria-checked', isChosen ? 'true' : 'false');
+        b.tabIndex = isChosen ? 0 : -1;
+      });
+      btn.classList.add('is-selected', selected.correct ? 'is-correct' : 'is-wrong');
+
+      feedbackEl.hidden = false;
+      feedbackEl.className = `challenge-feedback ${selected.correct ? 'is-correct' : 'is-wrong'}`;
+      feedbackEl.textContent = selected.feedback;
+    }
+
+    challengeOptions.forEach((btn, idx) => {
+      btn.addEventListener('click', () => selectChallengeOption(btn));
+      btn.addEventListener('keydown', (event) => {
+        // Radiogroup pattern: arrows move and select, Home/End jump.
+        let nextIdx = null;
+        if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+          nextIdx = (idx + 1) % challengeOptions.length;
+        } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+          nextIdx = (idx - 1 + challengeOptions.length) % challengeOptions.length;
+        } else if (event.key === 'Home') {
+          nextIdx = 0;
+        } else if (event.key === 'End') {
+          nextIdx = challengeOptions.length - 1;
+        }
+        if (nextIdx === null) return;
+        event.preventDefault();
+        selectChallengeOption(challengeOptions[nextIdx]);
+        challengeOptions[nextIdx].focus();
       });
     });
 
     document.querySelectorAll('[data-goto-day]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const day = Number(btn.getAttribute('data-goto-day'));
-        renderLesson(day);
+        renderLesson(day, { focusTitle: true });
       });
     });
 
@@ -1121,7 +1177,9 @@ export function initLearningSystem({ onProgressChange } = {}) {
     const callEl = document.getElementById('sim-tool-call');
     const outEl = document.getElementById('sim-sample-output');
     const labelEl = document.getElementById('sim-progress-label');
+    const trackEl = document.getElementById('sim-progress-track');
     const fillEl = document.getElementById('sim-progress-fill');
+    const panelEl = document.getElementById('sim-panel');
 
     function renderStep(idx) {
       currentStep = idx;
@@ -1134,7 +1192,9 @@ export function initLearningSystem({ onProgressChange } = {}) {
         node.classList.toggle('is-active', active);
         node.classList.toggle('is-done', done);
         node.setAttribute('aria-selected', active ? 'true' : 'false');
+        node.tabIndex = active ? 0 : -1;
       });
+      if (panelEl) panelEl.setAttribute('aria-labelledby', `sim-tab-${idx}`);
 
       if (titleEl) titleEl.textContent = step.title;
       if (descEl) descEl.textContent = step.description;
@@ -1142,6 +1202,10 @@ export function initLearningSystem({ onProgressChange } = {}) {
       if (callEl) callEl.textContent = step.toolCall;
       if (outEl) outEl.textContent = step.sampleOutput;
       if (labelEl) labelEl.textContent = `Step ${idx + 1} of ${simSteps.length}`;
+      if (trackEl) {
+        trackEl.setAttribute('aria-valuenow', String(idx + 1));
+        trackEl.setAttribute('aria-valuetext', `Step ${idx + 1} of ${simSteps.length}`);
+      }
       if (fillEl) {
         fillEl.style.width = `${((idx + 1) / simSteps.length) * 100}%`;
       }
@@ -1173,10 +1237,28 @@ export function initLearningSystem({ onProgressChange } = {}) {
       }, 1700);
     }
 
-    stepNodes.forEach((node) => {
+    stepNodes.forEach((node, idx) => {
       node.addEventListener('click', () => {
         pause();
         renderStep(Number(node.getAttribute('data-sim-step')));
+      });
+      node.addEventListener('keydown', (event) => {
+        // Tablist pattern: arrows move between steps, Home/End jump.
+        let nextIdx = null;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+          nextIdx = (idx + 1) % stepNodes.length;
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+          nextIdx = (idx - 1 + stepNodes.length) % stepNodes.length;
+        } else if (event.key === 'Home') {
+          nextIdx = 0;
+        } else if (event.key === 'End') {
+          nextIdx = stepNodes.length - 1;
+        }
+        if (nextIdx === null) return;
+        event.preventDefault();
+        pause();
+        renderStep(nextIdx);
+        stepNodes[nextIdx].focus();
       });
     });
 
