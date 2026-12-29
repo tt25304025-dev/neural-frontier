@@ -15,7 +15,6 @@ function renderTracks(onExploreTrack) {
     return `
       <article
         class="track-card ${track.featured ? 'is-featured' : ''} accent-${track.accentName}"
-        tabindex="0"
         data-track-id="${track.id}"
       >
         <div class="track-card-top">
@@ -73,6 +72,7 @@ function initNavigation() {
   function setDrawerOpen(open) {
     if (!menuBtn || !drawer) return;
     menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    menuBtn.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
     menuBtn.classList.toggle('is-open', open);
     drawer.hidden = !open;
   }
@@ -88,8 +88,24 @@ function initNavigation() {
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') setDrawerOpen(false);
+      if (e.key !== 'Escape') return;
+      if (menuBtn.getAttribute('aria-expanded') !== 'true') return;
+      setDrawerOpen(false);
+      menuBtn.focus();
     });
+
+    // The drawer is a mobile-only control: if the viewport grows past the
+    // breakpoint while it is open, close it so aria-expanded never claims
+    // an open menu that CSS has hidden.
+    const desktopQuery = window.matchMedia('(min-width: 769px)');
+    const closeOnDesktop = (event) => {
+      if (event.matches) setDrawerOpen(false);
+    };
+    if (desktopQuery.addEventListener) {
+      desktopQuery.addEventListener('change', closeOnDesktop);
+    } else if (desktopQuery.addListener) {
+      desktopQuery.addListener(closeOnDesktop);
+    }
   }
 
   // Active section indicator
@@ -104,7 +120,13 @@ function initNavigation() {
           if (entry.isIntersecting) {
             const id = entry.target.id;
             navLinks.forEach((link) => {
-              link.classList.toggle('is-active', link.getAttribute('data-nav-target') === id);
+              const isCurrent = link.getAttribute('data-nav-target') === id;
+              link.classList.toggle('is-active', isCurrent);
+              if (isCurrent) {
+                link.setAttribute('aria-current', 'true');
+              } else {
+                link.removeAttribute('aria-current');
+              }
             });
           }
         });
@@ -156,7 +178,12 @@ document.addEventListener('DOMContentLoaded', () => {
   renderTracks((trackId) => {
     if (roadmapApi) roadmapApi.filterByTrack(trackId);
     const roadmapEl = document.getElementById('roadmap');
-    if (roadmapEl) roadmapEl.scrollIntoView({ behavior: 'smooth' });
+    if (roadmapEl) {
+      const reducedMotion =
+        window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      roadmapEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+    }
   });
 
   roadmapApi = initRoadmap({

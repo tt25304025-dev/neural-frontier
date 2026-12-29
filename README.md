@@ -125,6 +125,43 @@ No empty commits. No dummy changes. The contribution graph is the side effect; t
 - Self-check challenge: why |+⟩ and |−⟩ are different states despite identical
   50/50 measurement odds; code example `qubit_state.js`.
 
+### Day 008 — Accessibility & responsive polish (2026-12-29)
+
+- **Keyboard patterns completed:** the lesson simulation steps are now a real
+  tablist (roving tabindex, Arrow/Home/End keys, `aria-controls` + labelled
+  tabpanel, progress exposed as a `progressbar`), and the mini-challenge
+  options are a real radiogroup (`role="radio"`, `aria-checked`, arrow-key
+  move-and-select) instead of plain buttons wearing ARIA labels.
+- **Focus management:** the skip link now moves focus into `<main>`
+  (`tabindex="-1"`), marking a lesson complete returns focus to the toggle
+  button after re-render, and prev/next lesson navigation focuses the new
+  lesson title instead of dropping keyboard users at the top of the page.
+- **Navigation semantics:** the mobile menu button announces Open/Close,
+  Escape closes the drawer and returns focus to the button, the drawer
+  closes if the viewport grows past the mobile breakpoint, and the active
+  nav link carries `aria-current`. Track cards no longer add a redundant
+  keyboard stop (their Explore button is the control; focus-within still
+  reveals the detail). Roadmap scrolling respects `prefers-reduced-motion`.
+- **Touch & display:** primary controls get 44px minimum touch targets,
+  widget sliders/checkboxes get taller hit areas, `forced-colors` mode keeps
+  borders/focus/selection visible in the OS palette, `prefers-contrast: more`
+  brightens secondary text and borders, and ≤430px screens stack hero
+  actions, pagination, and simulator controls full-width.
+
+#### Accessibility checklist (re-run before each phase ships)
+
+- [ ] Tab through the whole page: every stop is visible, reachable once,
+      and in reading order; no keyboard traps.
+- [ ] Simulation steps and challenge options work with arrows/Home/End.
+- [ ] Skip link lands focus in main content; lesson navigation and the
+      complete toggle keep focus where the user left it.
+- [ ] Screen reader announces step progress, challenge feedback, widget
+      results, and copy-code confirmation (live regions).
+- [ ] 320px-wide viewport: no horizontal scrolling, actions stack,
+      touch targets stay ≥44px.
+- [ ] `prefers-reduced-motion`, `prefers-contrast: more`, and forced-colors
+      modes keep content readable and selection visible.
+
 ## Tech stack
 
 - HTML5

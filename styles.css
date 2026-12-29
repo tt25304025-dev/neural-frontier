@@ -2551,3 +2551,171 @@ a {
     transition: none;
   }
 }
+
+/* ==========================================================================
+   Day 008 — Accessibility & responsive polish
+   Touch targets, forced-colors / contrast support, small-screen stacking.
+   ========================================================================== */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+img,
+svg,
+canvas {
+  max-width: 100%;
+}
+
+/* Programmatic focus targets (skip link, lesson title after pagination)
+   announce position to assistive tech; they are not interactive controls,
+   so a visible outline around the whole region would only confuse. */
+#main-content:focus,
+#lesson-title:focus {
+  outline: none;
+}
+
+/* Minimum 44px touch targets for primary controls (WCAG 2.5.8 is 24px;
+   44px matches platform guidance and helps every pointer user). */
+.btn,
+.btn-sm,
+.icon-link,
+.mobile-menu-btn,
+.mobile-nav a,
+.page-nav-btn,
+.challenge-option,
+.qubit-btn,
+.embedding-chip {
+  min-height: 44px;
+}
+
+.icon-link,
+.mobile-menu-btn {
+  min-width: 44px;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.track-explore-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 8px;
+}
+
+.copy-code-btn {
+  min-height: 36px;
+  padding-inline: 14px;
+}
+
+.footer-links-col a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+}
+
+/* Range and checkbox controls get a taller hit area than the browser
+   default so widget sliders are draggable on touch screens. */
+.split-control input[type='range'] {
+  min-height: 32px;
+  width: 100%;
+}
+
+.split-control input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+/* Windows High Contrast / forced-colors: let the OS palette own surfaces,
+   keep borders and focus visible instead of relying on glow/shadow. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
+
+  .btn,
+  .icon-link,
+  .mobile-menu-btn,
+  .loop-node,
+  .challenge-option,
+  .qubit-btn,
+  .embedding-chip,
+  .page-nav-btn,
+  .copy-code-btn,
+  .track-card,
+  .lesson-block,
+  .side-card {
+    border: 1px solid CanvasText;
+  }
+
+  .loop-node.is-active,
+  .challenge-option.is-selected,
+  .embedding-chip[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .bg-grid,
+  .bg-noise,
+  .pulse-dot {
+    display: none;
+  }
+}
+
+/* Users who ask the OS for more contrast get brighter secondary text and
+   stronger borders without changing the default theme for everyone else. */
+@media (prefers-contrast: more) {
+  :root {
+    --text-secondary: #C3CEDD;
+    --text-muted: #A7B4C6;
+    --border: rgba(255, 255, 255, 0.24);
+    --border-strong: rgba(255, 255, 255, 0.4);
+  }
+}
+
+/* Small phones: stack actions full-width, keep the header wordmark from
+   crowding the menu button, and let pagination buttons use the full row
+   so long lesson titles never squeeze into two narrow columns. */
+@media (max-width: 430px) {
+  :root {
+    --gutter: 16px;
+  }
+
+  .brand-wordmark {
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+  }
+
+  .hero-actions .btn {
+    flex: 1 1 100%;
+  }
+
+  .published-indicator {
+    flex-wrap: wrap;
+  }
+
+  .lesson-pagination {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-nav-btn {
+    width: 100%;
+    text-align: center;
+  }
+
+  .sim-btn-group .btn {
+    flex: 1 1 calc(50% - 8px);
+  }
+
+  .lesson-header-main .btn {
+    width: 100%;
+  }
+}

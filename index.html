@@ -65,7 +65,7 @@
           type="button"
           class="mobile-menu-btn"
           id="mobile-menu-btn"
-          aria-label="Toggle navigation menu"
+          aria-label="Open navigation menu"
           aria-expanded="false"
           aria-controls="mobile-drawer"
         >
@@ -86,7 +86,7 @@
     </div>
   </header>
 
-  <main id="main-content">
+  <main id="main-content" tabindex="-1">
     <!-- HERO SECTION -->
     <section class="hero" id="top">
       <div class="container hero-grid">
@@ -131,8 +131,8 @@
         <div class="overview-panel reveal">
           <div class="overview-top">
             <div>
-              <p class="eyebrow mono" id="overview-heading">JOURNEY TELEMETRY</p>
-              <h2 class="overview-title">365 days of structured engineering, published one day at a time.</h2>
+              <p class="eyebrow mono">JOURNEY TELEMETRY</p>
+              <h2 class="overview-title" id="overview-heading">365 days of structured engineering, published one day at a time.</h2>
             </div>
             <a class="btn btn-secondary btn-sm" id="overview-continue-btn" href="#lab" hidden>Continue Day 001 →</a>
           </div>
