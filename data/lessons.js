@@ -1261,6 +1261,170 @@ console.log(measure(60, 0));       // ~750 zeros / 250 ones`
       'Amplitudes can cancel (interference); probabilities cannot. Algorithms steer interference, then measure.',
       'Tomorrow (Day 008): accessibility + responsive polish pass across the platform.'
     ]
+  },
+  {
+    day: 9,
+    published: true,
+    publishedDate: '2026-12-30',
+    phaseId: 'phase-1',
+    trackId: 'llm-engineering',
+    trackLabel: 'LLM Engineering · Phase 01 Foundations',
+    title: 'How neural networks learn: weights, loss & gradient descent',
+    readingTime: '10 min read',
+    summary:
+      'A neural network is not programmed with answers — it is tuned. Every weight is a dial, the loss function scores how wrong the current dial settings are, and gradient descent turns each dial a small step in the direction that reduces that score. Today: the one learning loop underneath spam filters, image models, and LLMs alike.',
+    objectives: [
+      'Describe a weight and a bias as adjustable dials, and a neuron as weighted sum plus a non-linear activation.',
+      'Explain loss as a single number scoring wrongness, and the gradient as the direction of steepest increase in that loss.',
+      'Predict what a learning rate that is too small, well-chosen, or too large does to training.'
+    ],
+    explanation: [
+      {
+        heading: 'Weights are dials, not knowledge',
+        body: 'One neuron computes a weighted sum of its inputs, adds a bias, and passes the result through a non-linear activation: y = activation(w1·x1 + w2·x2 + … + b). The weights decide how much each input matters and in which direction; the bias shifts when the neuron switches on. Stack neurons into layers and the network can bend its decision boundary into almost any shape — but at initialisation the dials are near-random, so the untrained network is confidently wrong. Nothing in the architecture contains the answer. The answer has to be found by adjusting billions of dials, which is what training is.'
+      },
+      {
+        heading: 'Loss: turning "wrong" into one number',
+        body: 'To adjust dials systematically you need a score. A loss function compares predictions with the true labels on training examples and returns one number: low is good, high is bad. Mean squared error penalises distance for regression; cross-entropy penalises confident wrong probabilities for classification and next-token prediction — which is why an LLM is trained, token by token, to assign high probability to the token that actually came next. Day 005 matters here: loss on the training set can fall to near zero by memorisation, so the honest score is always the held-out test loss.'
+      },
+      {
+        heading: 'Gradient descent: walk downhill, carefully',
+        body: 'The gradient is the vector of partial derivatives of the loss with respect to every weight — it points in the direction where loss increases fastest, so training steps the opposite way: w ← w − η·∂L/∂w, where η (eta) is the learning rate. Backpropagation is simply the chain rule applied layer by layer to compute all those derivatives efficiently. The learning rate is the stride length: too small and training crawls; well-chosen and loss falls steadily, with steps naturally shrinking near the bottom because the gradient itself shrinks; too large and each step overshoots, loss bounces or explodes, and training diverges. Almost every training failure you will ever debug is one of those three regimes in disguise.'
+      }
+    ],
+    simulationTitle: 'Interactive Simulation · One Training Loop, Step by Step',
+    simulationSubtitle:
+      'Follow a single weight learning the target w = 3 under loss L(w) = (w − 3)² — the same loop, scaled down to one dial, that trains a billion-parameter model.',
+    simulationSteps: [
+      {
+        id: 'initialise',
+        label: 'Initialise',
+        short: 'Random dials',
+        title: '01 / Initialise — Start With Near-Random Weights',
+        description: 'Our one weight starts at w = −2.0, far from the target 3. A real network starts with small random weights so neurons do not all learn the same thing.',
+        taskState: 'w = −2.00 · target 3 · loss L = (−2 − 3)² = 25.00.',
+        toolCall: 'w = random_small() // here: -2.0, deliberately far away',
+        sampleOutput: '[INIT] Untrained model. Predictions are structured noise.'
+      },
+      {
+        id: 'forward',
+        label: 'Forward',
+        short: 'Predict',
+        title: '02 / Forward Pass — Predict With Current Dials',
+        description: 'Run the training examples through the network with the current weights. In our toy, the "prediction" is just w itself; in an LLM it is a probability for every possible next token.',
+        taskState: 'Prediction: w = −2.00 · truth: 3.',
+        toolCall: 'prediction = model.forward(batch)',
+        sampleOutput: '[FORWARD] No learning yet — just measuring where we stand.'
+      },
+      {
+        id: 'loss',
+        label: 'Loss',
+        short: 'Score wrongness',
+        title: '03 / Loss — One Number for "How Wrong"',
+        description: 'L(w) = (w − 3)² = 25. Squaring means big misses hurt disproportionately, and the loss is a smooth bowl — exactly the landscape gradient descent needs.',
+        taskState: 'Loss = 25.00 · a perfect model would score 0.',
+        toolCall: 'loss = (w - 3) ** 2 // 25',
+        sampleOutput: '[LOSS] Wrongness quantified. Now: which way is downhill?'
+      },
+      {
+        id: 'gradient',
+        label: 'Gradient',
+        short: 'Slope = 2(w−3)',
+        title: '04 / Gradient — The Slope Points Uphill',
+        description: '∂L/∂w = 2(w − 3) = −10. The negative sign says loss decreases as w increases — we are on the left wall of the bowl. Backpropagation computes this slope for every weight in a real network.',
+        taskState: 'Gradient = −10.00 · downhill direction: increase w.',
+        toolCall: 'grad = 2 * (w - 3) // -10, via backpropagation in real nets',
+        sampleOutput: '[GRADIENT] Steepest ascent found. Step the other way.'
+      },
+      {
+        id: 'update',
+        label: 'Update',
+        short: 'w ← w − η·grad',
+        title: '05 / Update — One Small Step Downhill',
+        description: 'With learning rate η = 0.10: w ← −2 − 0.10·(−10) = −1.0. Loss falls from 25 to 16 in a single step. The stride is proportional to the slope, so steps shrink automatically near the bottom.',
+        taskState: 'w = −1.00 · loss = 16.00 · next gradient = −8.00.',
+        toolCall: 'w -= 0.10 * grad // -2 -> -1',
+        sampleOutput: '[UPDATE] Loss 25 → 16. Repeat thousands of times.'
+      },
+      {
+        id: 'converge',
+        label: 'Converge',
+        short: 'Or diverge',
+        title: '06 / Converge — Or Bounce, or Explode',
+        description: 'Repeat the loop and w glides to 3, loss → 0. But set η = 1.10 and each step overshoots further than the last: loss explodes and training diverges. Try it in the explorer below — same equation, three regimes.',
+        taskState: 'η = 0.10 converges · η = 1.00 oscillates forever · η > 1 diverges (for this loss).',
+        toolCall: 'for step in range(steps): w -= eta * 2 * (w - 3)',
+        sampleOutput: '[CONVERGE] Learning = iterated small corrections, at scale.'
+      }
+    ],
+    gradientWidget: true,
+    practicalExample: {
+      title: 'Reading a training loss curve like an engineer',
+      context:
+        'When you fine-tune a model or watch an LLM training run, the loss curve is your instrument panel. A smooth, steadily falling curve that gradually flattens is healthy convergence — the gradient shrinks as you near a good minimum, exactly like the ball slowing near the bottom of the bowl below. A curve that spikes upward or turns into NaN usually means the learning rate is too large for the batch or precision: steps overshoot and amplify. A curve that barely moves means the stride is too small, the data is not reaching the model, or gradients are vanishing. In the explorer, set η = 0.02 and run 20 steps (crawl), reset to η = 0.10 (steady), then η = 0.90 (wild bouncing that still, barely, converges) and η = 1.10 (divergence). That one slider is why real training uses learning-rate schedules and warmup instead of one fixed stride.'
+    },
+    codeExample: {
+      filename: 'gradient_descent.js',
+      language: 'javascript',
+      code: `// One weight learning the target 3 under L(w) = (w - 3)^2.
+// A real network does this for every weight at once; the
+// gradients come from backpropagation (the chain rule).
+function train({ w = -2, eta = 0.1, steps = 20 } = {}) {
+  const history = [];
+  for (let step = 0; step <= steps; step++) {
+    const loss = (w - 3) ** 2;
+    history.push({ step, w, loss });
+    const grad = 2 * (w - 3);   // dL/dw: slope of the bowl
+    w = w - eta * grad;         // step downhill, stride eta
+  }
+  return history;
+}
+
+for (const eta of [0.02, 0.1, 0.9, 1.1]) {
+  const run = train({ eta });
+  const last = run[run.length - 1];
+  console.log(
+    'eta=' + eta +
+    '  final w=' + last.w.toFixed(3) +
+    '  final loss=' + last.loss.toExponential(2)
+  );
+}
+// eta=0.02  crawls toward 3
+// eta=0.1   converges smoothly
+// eta=0.9   bounces across the bowl, still converges
+// eta=1.1   overshoots further every step: diverges`
+    },
+    challenge: {
+      question:
+        'A model trains with loss L(w) = (w − 3)², starting at w = −2. With learning rate η = 1.10, the first update is w ← −2 − 1.10 · 2(−2 − 3) = 9. What happens as training continues?',
+      options: [
+        {
+          id: 'a',
+          label: 'It converges faster — bigger steps always reach the minimum sooner.',
+          correct: false,
+          feedback: 'The step overshot the minimum (w = 3) all the way to 9, where the gradient is even larger (+12), so the next step overshoots back even further. Each bounce grows: loss explodes and training diverges.'
+        },
+        {
+          id: 'b',
+          label: 'It oscillates around w = 3 with the same loss forever.',
+          correct: false,
+          feedback: 'That is the η = 1.00 case exactly (w flips between −2 and 8). At η = 1.10 each overshoot is larger than the previous one, so the oscillation grows instead of holding steady.'
+        },
+        {
+          id: 'c',
+          label: 'It diverges — each overshoot grows, and the loss explodes.',
+          correct: true,
+          feedback: 'Correct. For this loss, convergence needs |1 − 2η| < 1, i.e. 0 < η < 1. Past that, gradient descent amplifies its own error every step — the classic too-large learning rate failure.'
+        }
+      ]
+    },
+    takeaways: [
+      'Weights and biases are adjustable dials; a neuron is a weighted sum plus bias through a non-linear activation.',
+      'Loss turns wrongness into one number; cross-entropy on next-token prediction is how LLMs are scored.',
+      'The gradient points uphill in loss; training steps opposite it: w ← w − η·∂L/∂w, with backpropagation supplying every derivative.',
+      'Learning rate is stride length: too small crawls, well-chosen converges, too large bounces or diverges.',
+      'Tomorrow (Day 010): probability starter — distributions, mean vs median, and uncertainty.'
+    ]
   }
 ];
 
