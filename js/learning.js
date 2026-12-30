@@ -444,6 +444,49 @@ export function initLearningSystem({ onProgressChange } = {}) {
             <p class="split-note" id="qubit-note"></p>
           </section>` : ''}
 
+          ${lesson.gradientWidget ? `
+          <section class="lesson-block gradient-widget" aria-label="Gradient descent explorer">
+            <div class="simulator-header">
+              <div>
+                <h3 class="block-eyebrow">Try It · Gradient Descent Explorer</h3>
+                <p class="simulator-subtitle">
+                  One weight learning the target w = 3 under loss L(w) = (w − 3)²,
+                  starting at w = −2. Drag the learning rate η, then step the
+                  training loop and watch the ball roll — crawl, converge,
+                  bounce, or explode.
+                </p>
+              </div>
+              <span class="sim-badge">GRADIENT DESCENT · RUNS LOCALLY</span>
+            </div>
+            <div class="split-controls">
+              <label class="split-control" for="gd-eta">
+                <span>Learning rate η <span class="mono" id="gd-eta-value">0.10</span></span>
+                <input type="range" id="gd-eta" min="0.01" max="1.20" step="0.01" value="0.10" />
+              </label>
+            </div>
+            <div class="qubit-presets" role="group" aria-label="Preset learning rates">
+              <button type="button" class="qubit-btn mono" data-gd-preset="0.02">η 0.02 · crawl</button>
+              <button type="button" class="qubit-btn mono" data-gd-preset="0.10">η 0.10 · steady</button>
+              <button type="button" class="qubit-btn mono" data-gd-preset="0.90">η 0.90 · bounce</button>
+              <button type="button" class="qubit-btn mono" data-gd-preset="1.10">η 1.10 · diverge</button>
+            </div>
+            <div class="qubit-layout">
+              <div class="gd-plot" id="gd-plot" role="img"
+                aria-label="Loss curve L of w equals w minus 3 squared, with the current weight marked"></div>
+              <div class="qubit-panel">
+                <p class="qubit-equation mono" id="gd-equation" aria-live="polite"></p>
+                <div class="qubit-actions">
+                  <button type="button" class="qubit-btn qubit-btn-primary" id="gd-step-1">Step once</button>
+                  <button type="button" class="qubit-btn qubit-btn-primary" id="gd-step-20">Run 20 steps</button>
+                  <button type="button" class="qubit-btn" id="gd-reset">Reset w = −2</button>
+                </div>
+                <p class="qubit-last mono" id="gd-last" aria-live="polite">No steps yet — gradient at w = −2 is −10, so the first step moves w up.</p>
+              </div>
+            </div>
+            <div class="split-stats" id="gd-stats" aria-live="polite"></div>
+            <p class="split-note" id="gd-note"></p>
+          </section>` : ''}
+
           <section class="lesson-block" aria-label="Practical example and code">
             <h3 class="block-eyebrow">Practical Example</h3>
             <div class="practical-box">
@@ -609,6 +652,7 @@ export function initLearningSystem({ onProgressChange } = {}) {
     if (lesson.splitWidget) initSplitWidget();
     if (lesson.parallelWidget) initParallelWidget();
     if (lesson.qubitWidget) initQubitWidget();
+    if (lesson.gradientWidget) initGradientWidget();
   }
 
   // Heuristic token estimate: ASCII ~4 chars/token, non-ASCII ~1.5 chars/token.
@@ -1152,6 +1196,143 @@ export function initLearningSystem({ onProgressChange } = {}) {
         resetShots('Counts reset — each shot re-prepares the same state, then measures it.');
         render();
       });
+    }
+    render();
+  }
+
+  // Day 009 — gradient descent explorer. One weight, loss L(w) = (w - 3)^2,
+  // gradient 2(w - 3), update w <- w - eta * gradient. Converges for
+  // 0 < eta < 1, oscillates forever at eta = 1, diverges above it.
+  function initGradientWidget() {
+    const etaEl = document.getElementById('gd-eta');
+    const etaValueEl = document.getElementById('gd-eta-value');
+    const plotEl = document.getElementById('gd-plot');
+    const equationEl = document.getElementById('gd-equation');
+    const statsEl = document.getElementById('gd-stats');
+    const noteEl = document.getElementById('gd-note');
+    const lastEl = document.getElementById('gd-last');
+    if (!etaEl || !plotEl || !equationEl || !statsEl || !noteEl || !lastEl) return;
+
+    const TARGET = 3;
+    const START = -2;
+    let w = START;
+    let steps = 0;
+    let trail = [START];
+
+    const loss = (x) => (x - TARGET) ** 2;
+    const grad = (x) => 2 * (x - TARGET);
+    const eta = () => Number(etaEl.value);
+    const fmt = (n) => (Math.abs(n) >= 1000 ? n.toExponential(2) : n.toFixed(2));
+
+    function renderPlot() {
+      // Plot window: w in [-4, 10], loss capped at 50 so a diverging
+      // run stays drawable (the ball pins to the top edge).
+      const W = 320, H = 240, padL = 34, padR = 10, padT = 14, padB = 30;
+      const xMin = -4, xMax = 10, yMax = 50;
+      const sx = (x) => padL + ((x - xMin) / (xMax - xMin)) * (W - padL - padR);
+      const sy = (y) => H - padB - (Math.min(y, yMax) / yMax) * (H - padT - padB);
+      let curve = '';
+      for (let x = xMin; x <= xMax; x += 0.2) {
+        curve += `${x === xMin ? 'M' : 'L'}${sx(x).toFixed(1)},${sy(loss(x)).toFixed(1)} `;
+      }
+      const trailDots = trail
+        .filter((x) => x >= xMin && x <= xMax)
+        .map((x) => `<circle cx="${sx(x).toFixed(1)}" cy="${sy(loss(x)).toFixed(1)}" r="3" class="gd-trail" />`)
+        .join('');
+      const ballX = Math.max(xMin, Math.min(xMax, w));
+      plotEl.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" class="gd-svg" aria-hidden="true" focusable="false">
+          <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" class="gd-axis" />
+          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" class="gd-axis" />
+          <line x1="${sx(TARGET)}" y1="${padT}" x2="${sx(TARGET)}" y2="${H - padB}" class="gd-target" />
+          <path d="${curve}" class="gd-curve" />
+          ${trailDots}
+          <circle cx="${sx(ballX).toFixed(1)}" cy="${sy(loss(ballX)).toFixed(1)}" r="7" class="gd-ball" />
+          <text x="${sx(TARGET) - 4}" y="${H - padB + 18}" class="gd-label mono">w=3</text>
+          <text x="${padL - 4}" y="${padT + 4}" class="gd-label mono" text-anchor="end">L</text>
+          <text x="${W - padR}" y="${H - padB + 18}" class="gd-label mono" text-anchor="end">w</text>
+        </svg>`;
+      plotEl.setAttribute(
+        'aria-label',
+        `Loss curve with minimum at w equals 3. Current weight ${fmt(w)}, ` +
+          `loss ${fmt(loss(w))}, after ${steps} steps at learning rate ${eta().toFixed(2)}.`
+      );
+    }
+
+    function render() {
+      if (etaValueEl) etaValueEl.textContent = eta().toFixed(2);
+      renderPlot();
+      equationEl.textContent =
+        `w ← w − η·2(w − 3) = ${fmt(w)} − ${eta().toFixed(2)}·(${fmt(grad(w))})`;
+      const stat = (label, value) =>
+        `<div class="token-stat"><span class="mono token-stat-value">${value}</span><span class="token-stat-label">${label}</span></div>`;
+      statsEl.innerHTML =
+        stat('steps taken', steps.toLocaleString()) +
+        stat('weight w', fmt(w)) +
+        stat('loss L(w)', fmt(loss(w))) +
+        stat('gradient 2(w−3)', fmt(grad(w)));
+
+      const e = eta();
+      if (Math.abs(w) > 50) {
+        noteEl.textContent =
+          'Diverged: |w| blew past 50 and the loss is astronomical. In real training this is the loss-spike-to-NaN failure — lower η and reset.';
+      } else if (e > 1) {
+        noteEl.textContent =
+          `η = ${e.toFixed(2)} > 1: every step overshoots further than the last (|1 − 2η| > 1), so the error amplifies. Run 20 steps and watch it explode.`;
+      } else if (e === 1) {
+        noteEl.textContent =
+          'η = 1.00 exactly: w flips across the minimum forever with identical loss — oscillation without progress.';
+      } else if (e >= 0.7) {
+        noteEl.textContent =
+          `η = ${e.toFixed(2)} still converges for this loss, but each step leaps across the bowl. Real loss landscapes are rougher — this regime usually spikes.`;
+      } else if (e <= 0.03) {
+        noteEl.textContent =
+          `η = ${e.toFixed(2)} is safe but slow: steps are tiny fractions of the slope, so reaching w = 3 takes hundreds of steps. Compute is time.`;
+      } else {
+        noteEl.textContent =
+          `η = ${e.toFixed(2)}: steady descent. Steps shrink on their own near w = 3 because the gradient shrinks — that self-braking is why gradient descent settles instead of orbiting.`;
+      }
+    }
+
+    function step(count) {
+      for (let i = 0; i < count; i++) {
+        if (Math.abs(w) > 1e6) break; // already diverged; keep numbers finite
+        w = w - eta() * grad(w);
+        steps += 1;
+        trail.push(w);
+        if (trail.length > 60) trail = trail.slice(-60);
+      }
+      lastEl.textContent =
+        count === 1
+          ? `Step ${steps}: w = ${fmt(w)}, loss = ${fmt(loss(w))}.`
+          : `Ran to step ${steps}: w = ${fmt(w)}, loss = ${fmt(loss(w))}.`;
+      render();
+    }
+
+    function reset(message) {
+      w = START;
+      steps = 0;
+      trail = [START];
+      lastEl.textContent = message;
+      render();
+    }
+
+    etaEl.addEventListener('input', render);
+    document.querySelectorAll('[data-gd-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        etaEl.value = btn.getAttribute('data-gd-preset');
+        reset(`Preset η = ${eta().toFixed(2)} loaded, w reset to −2. Step the loop.`);
+      });
+    });
+    const step1 = document.getElementById('gd-step-1');
+    const step20 = document.getElementById('gd-step-20');
+    const resetBtn = document.getElementById('gd-reset');
+    if (step1) step1.addEventListener('click', () => step(1));
+    if (step20) step20.addEventListener('click', () => step(20));
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () =>
+        reset('Reset — w = −2, loss = 25. Gradient is −10, so the first step moves w up.')
+      );
     }
     render();
   }
