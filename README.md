@@ -162,6 +162,21 @@ No empty commits. No dummy changes. The contribution graph is the side effect; t
 - [ ] `prefers-reduced-motion`, `prefers-contrast: more`, and forced-colors
       modes keep content readable and selection visible.
 
+### Day 009 — How neural networks learn: weights, loss & gradient descent (2026-12-30)
+
+- Added the Day 009 Foundations lesson: weights/biases as adjustable dials,
+  loss as one number scoring wrongness (cross-entropy for next-token
+  prediction), the gradient as steepest-ascent direction, backpropagation
+  as the chain rule at scale, and the update rule `w ← w − η·∂L/∂w`.
+- New **gradient descent explorer**: one weight learning the target `w = 3`
+  under `L(w) = (w − 3)²` from `w = −2`, with a learning-rate slider
+  (η 0.01–1.20), crawl/steady/bounce/diverge presets, step-once and
+  run-20 controls, a live SVG loss curve with step trail, and stats for
+  steps, weight, loss, and gradient. Converges for 0 < η < 1, oscillates
+  at η = 1, diverges above it. Runs entirely in the browser.
+- Self-check challenge: why η = 1.10 diverges instead of converging
+  faster; code example `gradient_descent.js`.
+
 ## Tech stack
 
 - HTML5

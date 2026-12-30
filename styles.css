@@ -2719,3 +2719,59 @@ canvas {
     width: 100%;
   }
 }
+
+/* Day 009 — Gradient Descent Explorer (weights, loss, learning rate) */
+.gradient-widget {
+  background: #080C14;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.gradient-widget .split-control input[type='range'] {
+  accent-color: var(--cyan);
+}
+
+.gd-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gd-axis {
+  stroke: rgba(226, 232, 240, 0.35);
+  stroke-width: 1;
+}
+
+.gd-target {
+  stroke: rgba(167, 139, 250, 0.45);
+  stroke-dasharray: 4 4;
+}
+
+.gd-curve {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.gd-trail {
+  fill: rgba(56, 217, 255, 0.45);
+}
+
+.gd-ball {
+  fill: #A78BFA;
+  stroke: #080C14;
+  stroke-width: 2;
+}
+
+.gd-label {
+  fill: var(--text-muted);
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gd-curve {
+    transition: none;
+  }
+}
