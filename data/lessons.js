@@ -1425,6 +1425,173 @@ for (const eta of [0.02, 0.1, 0.9, 1.1]) {
       'Learning rate is stride length: too small crawls, well-chosen converges, too large bounces or diverges.',
       'Tomorrow (Day 010): probability starter — distributions, mean vs median, and uncertainty.'
     ]
+  },
+  {
+    day: 10,
+    published: true,
+    publishedDate: '2026-12-31',
+    phaseId: 'phase-1',
+    trackId: 'data-science',
+    trackLabel: 'Data Science · Phase 01 Foundations',
+    title: 'Probability starter: distributions, mean vs median & uncertainty',
+    readingTime: '10 min read',
+    summary:
+      'Models do not output certainties — they output probabilities. Today: what a distribution is, why the mean and the median tell different stories when outliers appear, how spread (variance) measures uncertainty, and why a probability from 10 samples deserves less trust than one from 10,000.',
+    objectives: [
+      'Describe a distribution as the full pattern of possible values and how likely each one is — not just a single average.',
+      'Explain when the mean misleads and the median is the honest "typical value", using an outlier example.',
+      'Use spread and sample size to judge how much to trust an observed average or frequency.'
+    ],
+    explanation: [
+      {
+        heading: 'A distribution is the whole story, an average is one sentence',
+        body: 'Flip a fair coin 10 times and you might get 7 heads. Flip it 10,000 times and heads lands very close to 50%. The distribution describes every outcome and its probability; any single summary — mean, median, mode — throws most of that information away. That trade is sometimes fine, but in ML it is where silent failures live: a model with 95% average accuracy can still fail on every example of a rare class, because the average hid the tail. Always ask what the distribution looks like before trusting its summary: is it symmetric or skewed, tight or spread out, one hump or two?'
+      },
+      {
+        heading: 'Mean vs median: the outlier test',
+        body: 'The mean adds every value and divides by the count, so every value pulls it — including extreme ones. The median is the middle value after sorting, so extremes barely move it. In the explorer below, 29 values cluster around 50 (mean 50.2, median 50 — they agree). Add one value of 300 and the mean jumps to 58.6 while the median stays exactly 50. Neither is "wrong": the mean answers "what is the total, shared equally?" (right for budgets and totals), the median answers "what does a typical case look like?" (right for salaries, response times, house prices). When mean and median disagree strongly, that gap itself is information — the distribution is skewed, and reporting only one number is a choice with consequences.'
+      },
+      {
+        heading: 'Spread and sample size: how uncertain is the number?',
+        body: 'Variance and its square root, the standard deviation, measure how far values typically sit from the mean. In the explorer, adding the 300 outlier inflates the standard deviation from about 9.6 to about 45.7 — the "typical distance from average" explodes even though 29 of 30 values never changed, which is why robust summaries (median, IQR) exist. Sample size controls a second kind of uncertainty: the standard error of an average shrinks like 1/√n, so quadrupling your samples only halves the wobble. This is the law of large numbers with a price tag — and it is why an A/B test with 40 users, a benchmark on 50 prompts, or a coin that came up heads 7 times in 10 flips cannot support strong conclusions. LLMs live here too: next-token probabilities are a distribution, temperature reshapes how spread out it is, and calibration asks whether "80% confident" actually means right 80% of the time.'
+      }
+    ],
+    simulationTitle: 'Interactive Simulation · From Raw Values to an Honest Summary',
+    simulationSubtitle:
+      'Follow 30 values — 29 clustered near 50, plus one extreme — and watch each summary statistic react differently to the same data.',
+    simulationSteps: [
+      {
+        id: 'collect',
+        label: 'Collect',
+        short: '30 values',
+        title: '01 / Collect — Look at the Distribution First',
+        description: 'Twenty-nine values sit between 32 and 70, centred near 50. One value is 300. Before computing anything, the shape already tells you: a tight cluster plus a far-away outlier.',
+        taskState: 'n = 30 · cluster 32–70 · one value at 300.',
+        toolCall: 'values = [32, 35, …, 70, 300] // plot before you summarise',
+        sampleOutput: '[DATA] Right-skewed: long tail toward large values.'
+      },
+      {
+        id: 'mean',
+        label: 'Mean',
+        short: 'Total ÷ n',
+        title: '02 / Mean — Every Value Pulls',
+        description: 'Sum everything and divide by 30: the mean is 58.6, higher than 24 of the 30 values. The single 300 dragged the "average" above almost every real case.',
+        taskState: 'Mean = 58.6 · 24 of 30 values are below the mean.',
+        toolCall: 'mean = sum(values) / values.length // 58.57',
+        sampleOutput: '[MEAN] Correct arithmetic, misleading "typical value".'
+      },
+      {
+        id: 'median',
+        label: 'Median',
+        short: 'Middle value',
+        title: '03 / Median — The Typical Case Survives',
+        description: 'Sort the values and take the middle: 50. Move the outlier from 300 to 3,000 and the median still does not move — it only cares about rank, not magnitude.',
+        taskState: 'Median = 50 · unchanged by outlier size.',
+        toolCall: 'median = sorted(values)[15] averaged with [14] // 50',
+        sampleOutput: '[MEDIAN] Robust: extremes cannot hijack it.'
+      },
+      {
+        id: 'spread',
+        label: 'Spread',
+        short: 'Std deviation',
+        title: '04 / Spread — How Far From Typical?',
+        description: 'Standard deviation jumps from about 9.6 (outlier at 70) to about 45.7 (outlier at 300). Spread statistics built on squared distances are even more outlier-sensitive than the mean.',
+        taskState: 'σ ≈ 45.7 with outlier · σ ≈ 9.6 without it · IQR stays ≈ 13.5.',
+        toolCall: 'std = sqrt(mean((x - mean) ** 2)) // 45.72',
+        sampleOutput: '[SPREAD] Report IQR alongside σ when data is skewed.'
+      },
+      {
+        id: 'sample',
+        label: 'Sample size',
+        short: '1/√n wobble',
+        title: '05 / Sample Size — Small n, Big Wobble',
+        description: 'An average from 10 samples wobbles roughly √1000 ≈ 32× more than one from 10,000. Uncertainty in an estimate shrinks with 1/√n — slowly, and only with genuinely independent samples.',
+        taskState: 'Standard error ∝ σ/√n · 4× data → half the wobble.',
+        toolCall: 'se = std / sqrt(n) // the price of precision',
+        sampleOutput: '[UNCERTAINTY] 7 heads in 10 flips proves almost nothing.'
+      },
+      {
+        id: 'models',
+        label: 'Models',
+        short: 'Probabilities out',
+        title: '06 / Models — Distributions All the Way Down',
+        description: 'A classifier outputs a probability distribution over classes; an LLM outputs one over next tokens. Temperature, calibration, and confidence thresholds are all distribution-shaping decisions.',
+        taskState: 'P(next token) sums to 1 · temperature ↑ = flatter distribution.',
+        toolCall: 'probs = softmax(logits / temperature)',
+        sampleOutput: '[MODELS] "The model said 80%" is a claim about a distribution.'
+      }
+    ],
+    probabilityWidget: true,
+    practicalExample: {
+      title: 'The average salary that nobody earns',
+      context:
+        'A company reports "average salary $95k" — the mean, pulled up by a handful of executives — while the median employee earns $58k. Both numbers are computed correctly; only one describes a typical employee. The same trap appears in ML dashboards: mean latency hides the slow tail users actually feel (report p50/p95/p99 instead), mean accuracy hides rare-class failure (report per-class scores), and a benchmark average over 50 prompts wobbles far more than the decimal places suggest. In the explorer below, drag the outlier from 70 to 300 and watch the mean, median, and standard deviation react — that one slider is why honest reporting shows the distribution, or at least median + spread, never a bare mean.'
+    },
+    codeExample: {
+      filename: 'mean_vs_median.js',
+      language: 'javascript',
+      code: `// 29 values clustered near 50, plus one extreme value.
+const cluster = [32, 35, 38, 40, 41, 42, 43, 44, 45, 46,
+  47, 48, 48, 49, 50, 50, 51, 52, 53, 54,
+  55, 56, 57, 58, 60, 62, 64, 67, 70];
+
+const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const median = (xs) => {
+  const s = [...xs].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+};
+const std = (xs) => {
+  const m = mean(xs);
+  return Math.sqrt(mean(xs.map((x) => (x - m) ** 2)));
+};
+
+for (const outlier of [70, 120, 300]) {
+  const data = [...cluster, outlier];
+  console.log(
+    'outlier=' + outlier +
+    '  mean=' + mean(data).toFixed(1) +
+    '  median=' + median(data).toFixed(1) +
+    '  std=' + std(data).toFixed(1)
+  );
+}
+// outlier=70   mean=50.9  median=50.0  std=9.6
+// outlier=120  mean=52.6  median=50.0  std=15.4
+// outlier=300  mean=58.6  median=50.0  std=45.7
+// The median never moves. The mean and std chase the outlier.`
+    },
+    challenge: {
+      question:
+        'A startup reports: "Our average API response time is 58.6 ms." The underlying data is 29 requests clustered near 50 ms and one request at 300 ms (median 50 ms). What is the most honest reading?',
+      options: [
+        {
+          id: 'a',
+          label: 'Typical users wait about 58.6 ms — the mean is the typical value.',
+          correct: false,
+          feedback: '24 of the 30 requests were faster than the mean. One 300 ms outlier pulled the average above almost every real request, so 58.6 ms describes almost nobody.'
+        },
+        {
+          id: 'b',
+          label: 'A typical request is about 50 ms (the median); the mean is inflated by one extreme outlier, and the tail deserves its own number (e.g. p95/max).',
+          correct: true,
+          feedback: 'Correct. Median = typical case, mean = total shared equally. With skewed data, report median plus tail percentiles — the outlier is real and matters, but it is not "typical".'
+        },
+        {
+          id: 'c',
+          label: 'The data must be wrong — a mean can never exceed the median by that much.',
+          correct: false,
+          feedback: 'It can, whenever the distribution is right-skewed. A large mean–median gap is a signal about shape (a long tail), not an arithmetic error.'
+        }
+      ]
+    },
+    takeaways: [
+      'A distribution is the full pattern of values and probabilities; every average throws information away — check the shape first.',
+      'Mean = total shared equally (every value pulls it); median = typical case (rank only). A big gap between them means skew.',
+      'Standard deviation measures spread but is outlier-sensitive; median + IQR (or p50/p95) summarise skewed data more honestly.',
+      'Estimate uncertainty shrinks like 1/√n: small samples wobble a lot, and precision is expensive.',
+      'Models output distributions — class probabilities, next-token probabilities — so calibration and temperature are probability decisions.',
+      'Tomorrow (Day 011): APIs & JSON starter — requests, responses, and reading an API contract.'
+    ]
   }
 ];
 

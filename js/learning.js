@@ -487,6 +487,36 @@ export function initLearningSystem({ onProgressChange } = {}) {
             <p class="split-note" id="gd-note"></p>
           </section>` : ''}
 
+          ${lesson.probabilityWidget ? `
+          <section class="lesson-block probability-widget" aria-label="Mean versus median explorer">
+            <div class="simulator-header">
+              <div>
+                <h3 class="block-eyebrow">Try It · Mean vs Median Explorer</h3>
+                <p class="simulator-subtitle">
+                  29 values clustered near 50, plus one extreme value you control.
+                  Drag the outlier and watch the mean chase it while the median
+                  — the typical case — refuses to move.
+                </p>
+              </div>
+              <span class="sim-badge">TOY DATA · RUNS LOCALLY</span>
+            </div>
+            <div class="split-controls">
+              <label class="split-control" for="prob-outlier">
+                <span>Outlier value <span class="mono" id="prob-outlier-value">300</span></span>
+                <input type="range" id="prob-outlier" min="70" max="300" step="10" value="300" />
+              </label>
+            </div>
+            <div class="qubit-presets" role="group" aria-label="Preset outlier values">
+              <button type="button" class="qubit-btn mono" data-prob-preset="70">70 · no outlier</button>
+              <button type="button" class="qubit-btn mono" data-prob-preset="120">120 · mild</button>
+              <button type="button" class="qubit-btn mono" data-prob-preset="300">300 · extreme</button>
+            </div>
+            <div class="prob-plot" id="prob-plot" role="img"
+              aria-label="Strip plot of 30 values with mean and median marked"></div>
+            <div class="split-stats" id="prob-stats" aria-live="polite"></div>
+            <p class="split-note" id="prob-note"></p>
+          </section>` : ''}
+
           <section class="lesson-block" aria-label="Practical example and code">
             <h3 class="block-eyebrow">Practical Example</h3>
             <div class="practical-box">
@@ -653,6 +683,7 @@ export function initLearningSystem({ onProgressChange } = {}) {
     if (lesson.parallelWidget) initParallelWidget();
     if (lesson.qubitWidget) initQubitWidget();
     if (lesson.gradientWidget) initGradientWidget();
+    if (lesson.probabilityWidget) initProbabilityWidget();
   }
 
   // Heuristic token estimate: ASCII ~4 chars/token, non-ASCII ~1.5 chars/token.
@@ -1334,6 +1365,103 @@ export function initLearningSystem({ onProgressChange } = {}) {
         reset('Reset — w = −2, loss = 25. Gradient is −10, so the first step moves w up.')
       );
     }
+    render();
+  }
+
+  function initProbabilityWidget() {
+    const outlierEl = document.getElementById('prob-outlier');
+    const outlierValueEl = document.getElementById('prob-outlier-value');
+    const plotEl = document.getElementById('prob-plot');
+    const statsEl = document.getElementById('prob-stats');
+    const noteEl = document.getElementById('prob-note');
+    if (!outlierEl || !plotEl || !statsEl || !noteEl) return;
+
+    const CLUSTER = [32, 35, 38, 40, 41, 42, 43, 44, 45, 46,
+      47, 48, 48, 49, 50, 50, 51, 52, 53, 54,
+      55, 56, 57, 58, 60, 62, 64, 67, 70];
+
+    const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    const median = (xs) => {
+      const s = [...xs].sort((a, b) => a - b);
+      const mid = Math.floor(s.length / 2);
+      return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+    };
+    const std = (xs) => {
+      const m = mean(xs);
+      return Math.sqrt(mean(xs.map((x) => (x - m) ** 2)));
+    };
+
+    function render() {
+      const outlier = Number(outlierEl.value);
+      if (outlierValueEl) outlierValueEl.textContent = String(outlier);
+      const data = [...CLUSTER, outlier];
+      const m = mean(data);
+      const med = median(data);
+      const sd = std(data);
+      const belowMean = data.filter((x) => x < m).length;
+
+      // Strip plot: x in [20, 320]; cluster dots jittered into rows by
+      // index so overlaps stay visible; outlier highlighted.
+      const W = 640, H = 190, padL = 36, padR = 16, padT = 26, padB = 34;
+      const xMin = 20, xMax = 320;
+      const sx = (x) => padL + ((x - xMin) / (xMax - xMin)) * (W - padL - padR);
+      const rows = 5;
+      const rowY = (i) => padT + 18 + (i % rows) * ((H - padT - padB - 30) / (rows - 1));
+      const dots = CLUSTER.map((x, i) =>
+        `<circle cx="${sx(x).toFixed(1)}" cy="${rowY(i).toFixed(1)}" r="5" class="prob-dot" />`
+      ).join('');
+      const ticks = [50, 100, 150, 200, 250, 300].map((x) =>
+        `<line x1="${sx(x)}" y1="${H - padB}" x2="${sx(x)}" y2="${H - padB + 5}" class="gd-axis" />` +
+        `<text x="${sx(x)}" y="${H - padB + 20}" class="gd-label mono" text-anchor="middle">${x}</text>`
+      ).join('');
+      plotEl.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" class="prob-svg" aria-hidden="true" focusable="false">
+          <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" class="gd-axis" />
+          ${ticks}
+          <line x1="${sx(med)}" y1="${padT - 8}" x2="${sx(med)}" y2="${H - padB}" class="prob-median-line" />
+          <line x1="${sx(m)}" y1="${padT - 8}" x2="${sx(m)}" y2="${H - padB}" class="prob-mean-line" />
+          <text x="${sx(med)}" y="${padT - 14}" class="prob-label prob-label-median mono" text-anchor="middle">median ${med.toFixed(0)}</text>
+          <text x="${sx(m)}" y="${padT - 14}" class="prob-label prob-label-mean mono" text-anchor="middle">mean ${m.toFixed(1)}</text>
+          ${dots}
+          <circle cx="${sx(outlier).toFixed(1)}" cy="${rowY(2).toFixed(1)}" r="7" class="prob-outlier-dot" />
+        </svg>`;
+      plotEl.setAttribute(
+        'aria-label',
+        `Strip plot of 30 values: 29 clustered between 32 and 70, one outlier at ${outlier}. ` +
+          `Mean ${m.toFixed(1)}, median ${med.toFixed(0)}, standard deviation ${sd.toFixed(1)}. ` +
+          `${belowMean} of 30 values sit below the mean.`
+      );
+
+      const stat = (label, value) =>
+        `<div class="token-stat"><span class="mono token-stat-value">${value}</span><span class="token-stat-label">${label}</span></div>`;
+      statsEl.innerHTML =
+        stat('values (n)', data.length) +
+        stat('mean', m.toFixed(1)) +
+        stat('median', med.toFixed(0)) +
+        stat('std deviation', sd.toFixed(1));
+
+      if (outlier <= 80) {
+        noteEl.textContent =
+          `Outlier at ${outlier}: mean (${m.toFixed(1)}) and median (${med.toFixed(0)}) nearly agree — ` +
+          'the distribution is roughly symmetric, so either summary is honest. Drag the outlier right.';
+      } else if (outlier < 200) {
+        noteEl.textContent =
+          `Outlier at ${outlier}: the mean has crept to ${m.toFixed(1)} while the median holds at ${med.toFixed(0)}. ` +
+          `${belowMean} of 30 values are now below the "average".`;
+      } else {
+        noteEl.textContent =
+          `Outlier at ${outlier}: mean ${m.toFixed(1)} sits above ${belowMean} of 30 values and σ has exploded to ${sd.toFixed(1)}, ` +
+          `yet the typical case never changed — median still ${med.toFixed(0)}. This is why skewed data gets median + percentiles, not a bare mean.`;
+      }
+    }
+
+    outlierEl.addEventListener('input', render);
+    document.querySelectorAll('[data-prob-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        outlierEl.value = btn.getAttribute('data-prob-preset');
+        render();
+      });
+    });
     render();
   }
 

@@ -2775,3 +2775,61 @@ canvas {
     transition: none;
   }
 }
+
+/* Day 010 — Mean vs Median Explorer (probability starter) */
+.probability-widget {
+  background: #080C14;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.probability-widget .split-control input[type='range'] {
+  accent-color: var(--cyan);
+}
+
+.prob-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.prob-dot {
+  fill: rgba(56, 217, 255, 0.55);
+}
+
+.prob-outlier-dot {
+  fill: #F472B6;
+  stroke: #080C14;
+  stroke-width: 2;
+}
+
+.prob-mean-line {
+  stroke: #F472B6;
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.prob-median-line {
+  stroke: var(--cyan);
+  stroke-width: 2;
+}
+
+.prob-label {
+  font-size: 13px;
+}
+
+.prob-label-mean {
+  fill: #F472B6;
+}
+
+.prob-label-median {
+  fill: var(--cyan);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prob-dot,
+  .prob-outlier-dot {
+    transition: none;
+  }
+}

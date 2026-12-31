@@ -177,6 +177,21 @@ No empty commits. No dummy changes. The contribution graph is the side effect; t
 - Self-check challenge: why η = 1.10 diverges instead of converging
   faster; code example `gradient_descent.js`.
 
+### Day 010 — Probability starter: distributions, mean vs median & uncertainty (2026-12-31)
+
+- Added the Day 010 Data Science lesson: distributions as the full
+  pattern of values and probabilities, mean vs median under outliers,
+  variance/standard deviation as spread, standard error shrinking like
+  1/√n, and model outputs (class/next-token probabilities, temperature,
+  calibration) as distributions.
+- New **mean vs median explorer**: 29 values clustered near 50 plus one
+  controllable outlier (70–300) with no-outlier/mild/extreme presets, a
+  live SVG strip plot with mean/median markers, and stats for n, mean,
+  median, and standard deviation. At outlier 300 the mean jumps to 58.6
+  and σ to 45.7 while the median stays 50. Runs entirely in the browser.
+- Self-check challenge: reading a mean response time inflated by one
+  extreme request; code example `mean_vs_median.js`.
+
 ## Tech stack
 
 - HTML5
