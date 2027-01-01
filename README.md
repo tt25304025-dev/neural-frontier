@@ -192,6 +192,25 @@ No empty commits. No dummy changes. The contribution graph is the side effect; t
 - Self-check challenge: reading a mean response time inflated by one
   extreme request; code example `mean_vs_median.js`.
 
+### Day 011 — APIs & JSON starter: requests, responses & reading a contract (2027-01-01)
+
+- Added the Day 011 Foundations lesson: an API as a contract for code
+  (endpoint, method, required/optional typed fields, documented success
+  and error shapes), the four parts of a request (method, path, headers
+  including `Authorization: Bearer <API_KEY>`, JSON body), strict JSON
+  built with `JSON.stringify`, and status-first response handling —
+  200 success, 400 fix the body, 401 fix credentials, 404 fix the
+  path/name, 429 wait and retry with backoff, 5xx retry later.
+- New **API request/response explorer**: a mock LLM API running entirely
+  in the browser (no network, no real key) with five scenarios —
+  `GET /v1/models`, valid `POST /v1/chat/completions`, missing-model
+  400, unknown-model 404, and rate-limited 429 with `Retry-After` —
+  plus an Authorization-header toggle that turns any scenario into a
+  401, side-by-side request/response panes, and status/class/retry
+  stats.
+- Self-check challenge: reading a 400 error body (`param: "model"`)
+  and choosing fix-over-retry; code example `call_chat_api.js`.
+
 ## Tech stack
 
 - HTML5

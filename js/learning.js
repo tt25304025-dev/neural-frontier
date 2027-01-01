@@ -517,6 +517,46 @@ export function initLearningSystem({ onProgressChange } = {}) {
             <p class="split-note" id="prob-note"></p>
           </section>` : ''}
 
+          ${lesson.apiWidget ? `
+          <section class="lesson-block api-widget" aria-label="Mock API request and response explorer">
+            <div class="simulator-header">
+              <div>
+                <h3 class="block-eyebrow">Try It · API Request / Response Explorer</h3>
+                <p class="simulator-subtitle">
+                  A mock LLM API that runs entirely in your browser — no network,
+                  no real key. Pick a scenario, toggle the Authorization header,
+                  and read the status code before the body.
+                </p>
+              </div>
+              <span class="sim-badge">MOCK API · RUNS LOCALLY</span>
+            </div>
+            <div class="qubit-presets" role="group" aria-label="API scenarios">
+              <button type="button" class="qubit-btn mono" data-api-scenario="list-models" aria-pressed="false">GET /v1/models</button>
+              <button type="button" class="qubit-btn mono" data-api-scenario="chat" aria-pressed="true">POST chat · valid</button>
+              <button type="button" class="qubit-btn mono" data-api-scenario="bad-request" aria-pressed="false">POST chat · missing model</button>
+              <button type="button" class="qubit-btn mono" data-api-scenario="unknown-model" aria-pressed="false">POST chat · unknown model</button>
+              <button type="button" class="qubit-btn mono" data-api-scenario="rate-limit" aria-pressed="false">POST chat · rate limited</button>
+            </div>
+            <div class="split-controls">
+              <label class="split-control api-auth-toggle" for="api-auth">
+                <span>Send Authorization header</span>
+                <input type="checkbox" id="api-auth" checked />
+              </label>
+            </div>
+            <div class="api-panes">
+              <div class="api-pane">
+                <h4 class="api-pane-title mono">REQUEST</h4>
+                <pre class="api-pre" id="api-request"></pre>
+              </div>
+              <div class="api-pane">
+                <h4 class="api-pane-title mono">RESPONSE <span class="api-status mono" id="api-status"></span></h4>
+                <pre class="api-pre" id="api-response"></pre>
+              </div>
+            </div>
+            <div class="split-stats" id="api-stats" aria-live="polite"></div>
+            <p class="split-note" id="api-note"></p>
+          </section>` : ''}
+
           <section class="lesson-block" aria-label="Practical example and code">
             <h3 class="block-eyebrow">Practical Example</h3>
             <div class="practical-box">
@@ -684,6 +724,7 @@ export function initLearningSystem({ onProgressChange } = {}) {
     if (lesson.qubitWidget) initQubitWidget();
     if (lesson.gradientWidget) initGradientWidget();
     if (lesson.probabilityWidget) initProbabilityWidget();
+    if (lesson.apiWidget) initApiWidget();
   }
 
   // Heuristic token estimate: ASCII ~4 chars/token, non-ASCII ~1.5 chars/token.
@@ -1462,6 +1503,139 @@ export function initLearningSystem({ onProgressChange } = {}) {
         render();
       });
     });
+    render();
+  }
+
+  // Day 011 — mock API explorer. No network: a tiny in-browser fake of an
+  // LLM API contract, so learners can break requests safely and read the
+  // status code + error shape for 200/400/401/404/429.
+  function initApiWidget() {
+    const authEl = document.getElementById('api-auth');
+    const requestEl = document.getElementById('api-request');
+    const responseEl = document.getElementById('api-response');
+    const statusEl = document.getElementById('api-status');
+    const statsEl = document.getElementById('api-stats');
+    const noteEl = document.getElementById('api-note');
+    if (!authEl || !requestEl || !responseEl || !statusEl || !statsEl || !noteEl) return;
+
+    const chatBody = (model) => ({
+      ...(model ? { model } : {}),
+      messages: [{ role: 'user', content: 'Explain tokens in one sentence.' }],
+      temperature: 0.7
+    });
+
+    const SCENARIOS = {
+      'list-models': {
+        method: 'GET', path: '/v1/models', body: null,
+        respond: () => ({
+          status: 200, statusText: '200 OK', retry: 'No — it worked',
+          body: { object: 'list', data: [
+            { id: 'frontier-small', object: 'model' },
+            { id: 'frontier-large', object: 'model' }
+          ] },
+          parsed: 'data[0].id = "frontier-small"',
+          note: 'GET reads and is safe to repeat. A 200 body matches the documented success shape — parse it, then read fields like data[0].id.'
+        })
+      },
+      'chat': {
+        method: 'POST', path: '/v1/chat/completions', body: chatBody('frontier-small'),
+        respond: () => ({
+          status: 200, statusText: '200 OK', retry: 'No — it worked',
+          body: {
+            id: 'chatcmpl-toy-001', object: 'chat.completion', model: 'frontier-small',
+            choices: [{ index: 0, finish_reason: 'stop', message: {
+              role: 'assistant',
+              content: 'Tokens are the chunks of text a model reads and writes.'
+            } }],
+            usage: { prompt_tokens: 9, completion_tokens: 14, total_tokens: 23 }
+          },
+          parsed: 'choices[0].message.content',
+          note: 'Valid contract, valid call: 200 with choices (the answer) and usage (what it cost in tokens). POST runs something — repeating it repeats the effect and the bill.'
+        })
+      },
+      'bad-request': {
+        method: 'POST', path: '/v1/chat/completions', body: chatBody(null),
+        respond: () => ({
+          status: 400, statusText: '400 Bad Request', retry: 'No — fix the body',
+          body: { error: { type: 'invalid_request_error', param: 'model',
+            message: 'Missing required field: model' } },
+          parsed: 'error.param = "model"',
+          note: '400 means the request shape breaks the contract. The error body names the guilty field in param — fix that field; retrying unchanged fails identically.'
+        })
+      },
+      'unknown-model': {
+        method: 'POST', path: '/v1/chat/completions', body: chatBody('frontier-unknown'),
+        respond: () => ({
+          status: 404, statusText: '404 Not Found', retry: 'No — fix the name',
+          body: { error: { type: 'not_found', param: 'model',
+            message: 'Model "frontier-unknown" was not found.' } },
+          parsed: 'error.type = "not_found"',
+          note: '404 is about existence, not shape: the JSON was valid, but that model name does not exist. Compare with GET /v1/models to see real names.'
+        })
+      },
+      'rate-limit': {
+        method: 'POST', path: '/v1/chat/completions', body: chatBody('frontier-small'),
+        respond: () => ({
+          status: 429, statusText: '429 Too Many Requests', retry: 'Yes — after backoff',
+          headers: { 'Retry-After': '12' },
+          body: { error: { type: 'rate_limit_error',
+            message: 'Too many requests. Retry after the delay in Retry-After.' } },
+          parsed: 'Retry-After: 12 (seconds)',
+          note: '429 is a timing signal, not a bug: the request was fine, you are just too fast. Wait for Retry-After, back off exponentially, and add jitter.'
+        })
+      }
+    };
+
+    let current = 'chat';
+
+    function render() {
+      const scenario = SCENARIOS[current];
+      const withAuth = authEl.checked;
+
+      const headerLines = ['Content-Type: application/json'];
+      if (withAuth) headerLines.push('Authorization: Bearer <API_KEY>');
+      requestEl.textContent =
+        scenario.method + ' ' + scenario.path + ' HTTP/1.1\n' +
+        'Host: api.example.com\n' + headerLines.join('\n') +
+        (scenario.body ? '\n\n' + JSON.stringify(scenario.body, null, 2) : '\n\n(no body — GET reads)');
+
+      // Auth is checked before validation: no header, no service.
+      const result = withAuth ? scenario.respond() : {
+        status: 401, statusText: '401 Unauthorized', retry: 'No — fix credentials',
+        body: { error: { type: 'authentication_error',
+          message: 'Missing Authorization header. Send: Authorization: Bearer <API_KEY>' } },
+        parsed: 'error.type = "authentication_error"',
+        note: '401: the server checks who is calling before it validates what you sent — even a perfect body gets rejected without credentials. Keys live in env vars, never in published code.'
+      };
+
+      statusEl.textContent = result.statusText;
+      statusEl.className = 'api-status mono ' + (result.status < 300 ? 'is-ok' : 'is-client');
+      const responseHeaders = result.headers
+        ? Object.entries(result.headers).map(([k, v]) => k + ': ' + v).join('\n') + '\n'
+        : '';
+      responseEl.textContent =
+        'HTTP/1.1 ' + result.statusText + '\nContent-Type: application/json\n' +
+        responseHeaders + '\n' + JSON.stringify(result.body, null, 2);
+
+      const stat = (label, value) =>
+        `<div class="token-stat"><span class="mono token-stat-value">${value}</span><span class="token-stat-label">${label}</span></div>`;
+      statsEl.innerHTML =
+        stat('status', result.status) +
+        stat('class', result.status < 300 ? '2xx success' : '4xx client error') +
+        stat('retry?', result.retry) +
+        stat('read first', result.parsed);
+      noteEl.textContent = result.note;
+    }
+
+    document.querySelectorAll('[data-api-scenario]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        current = btn.getAttribute('data-api-scenario');
+        document.querySelectorAll('[data-api-scenario]').forEach((b) =>
+          b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        render();
+      });
+    });
+    authEl.addEventListener('change', render);
     render();
   }
 

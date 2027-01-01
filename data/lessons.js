@@ -1592,6 +1592,180 @@ for (const outlier of [70, 120, 300]) {
       'Models output distributions — class probabilities, next-token probabilities — so calibration and temperature are probability decisions.',
       'Tomorrow (Day 011): APIs & JSON starter — requests, responses, and reading an API contract.'
     ]
+  },
+  {
+    day: 11,
+    published: true,
+    publishedDate: '2027-01-01',
+    phaseId: 'phase-1',
+    trackId: 'llm-engineering',
+    trackLabel: 'LLM Engineering · Phase 01 Foundations',
+    title: 'APIs & JSON starter: requests, responses & reading a contract',
+    readingTime: '10 min read',
+    summary:
+      'Almost every AI product you will build talks to a model through an API: your code sends a structured request, a server answers with structured data. Today: what an API contract promises, how a request is built (method, path, headers, JSON body), how to read a response (status code, headers, JSON body), and what 400, 401, 404, and 429 are really telling you.',
+    objectives: [
+      'Read an API contract: endpoint, method, required fields, types, and what success and failure look like.',
+      'Build a request from its four parts — method, path, headers (including auth), and a JSON body — and parse the JSON response.',
+      'Use status codes to decide the next action: fix the request, fix the credentials, or wait and retry.'
+    ],
+    explanation: [
+      {
+        heading: 'An API is a contract, not a website',
+        body: 'A website is built for human eyes; an API (application programming interface) is built for code. The contract says: send this shape of request to this address, and you will get that shape of response back. For an LLM API the contract might be: POST to /v1/chat/completions with a JSON body containing model (string, required), messages (array, required), and temperature (number, optional) — and a successful response contains choices and usage. Reading the contract before writing code is the skill: required vs optional fields, exact field names, and types. Most beginner API bugs are contract bugs — a misspelled field, a number sent as a string, a required field left out — not logic bugs.'
+      },
+      {
+        heading: 'Anatomy of a request: method, path, headers, body',
+        body: 'Every HTTP request has four parts. The method says what kind of action: GET reads (safe to repeat), POST creates or runs something (repeating it may repeat the effect — and the bill). The path names the resource: /v1/models lists models, /v1/chat/completions runs a completion. Headers carry metadata: Content-Type: application/json says "my body is JSON", and Authorization: Bearer <API_KEY> proves who is calling — the key is a secret, so it lives in an environment variable or secret store, never hard-coded in code you publish. The body is the payload, usually JSON: objects { } for named fields, arrays [ ] for lists, and strings, numbers, booleans, and null as values. JSON is strict — double quotes only, no trailing commas, no comments — which is why code builds it with JSON.stringify instead of typing it by hand.'
+      },
+      {
+        heading: 'Reading a response: status first, body second',
+        body: 'A response also has parts: a status code, headers, and a body. The status code is the headline. 2xx means success (200 OK, 201 Created). 4xx means the request itself is the problem: 400 Bad Request (a field is missing or invalid — the error body usually names it), 401 Unauthorized (missing or wrong API key), 404 Not Found (wrong path, or a model name that does not exist), 429 Too Many Requests (you hit a rate limit — wait, ideally for the Retry-After header value, then retry with backoff). 5xx means the server failed; retrying later is reasonable. The discipline is: check the status before trusting the body, because an error body has a completely different shape from a success body. Code that blindly reads response.choices will crash on the first 400 — and that crash, far from the real cause, is why status-first handling matters.'
+      }
+    ],
+    simulationTitle: 'Interactive Simulation · One Chat Completion, End to End',
+    simulationSubtitle:
+      'Follow a single POST /v1/chat/completions call from contract to parsed answer — then break it three ways and read what the server says back.',
+    simulationSteps: [
+      {
+        id: 'contract',
+        label: 'Contract',
+        short: 'Read first',
+        title: '01 / Contract — What the API Promises',
+        description: 'Before any code: POST /v1/chat/completions requires model and messages, accepts temperature, and returns choices plus usage on success — or an error object on failure.',
+        taskState: 'Required: model (string), messages (array) · Optional: temperature (number).',
+        toolCall: 'docs: POST /v1/chat/completions -> 200 { choices, usage }',
+        sampleOutput: '[CONTRACT] Success shape and error shape are both documented.'
+      },
+      {
+        id: 'request',
+        label: 'Request',
+        short: 'Method+path',
+        title: '02 / Request — Method, Path, Headers, Body',
+        description: 'The client assembles the four parts: POST, the path, Content-Type and Authorization headers, and a JSON body built by JSON.stringify so the syntax is always valid.',
+        taskState: 'POST /v1/chat/completions · Authorization: Bearer <API_KEY>.',
+        toolCall: 'fetch(url, { method: "POST", headers, body: JSON.stringify(payload) })',
+        sampleOutput: '[REQUEST] Body: { model, messages: [{ role: "user", content }] }'
+      },
+      {
+        id: 'auth',
+        label: 'Auth',
+        short: 'Who calls?',
+        title: '03 / Auth — The Server Checks Identity First',
+        description: 'Remove the Authorization header and the same perfect body gets a 401. Servers check who is calling before they validate what you sent — try it in the explorer below.',
+        taskState: 'No Authorization header -> 401 Unauthorized.',
+        toolCall: 'headers: { "Content-Type": "application/json" } // auth missing',
+        sampleOutput: '[401] authentication_error: Missing Authorization header.'
+      },
+      {
+        id: 'validate',
+        label: 'Validate',
+        short: '400 vs 404',
+        title: '04 / Validate — 400 Is Shape, 404 Is Existence',
+        description: 'Forget the model field and you get 400 with the guilty field named in param. Send a model that does not exist and you get 404. Different codes, different fixes.',
+        taskState: 'Missing model -> 400 · Unknown model -> 404.',
+        toolCall: 'body: { messages: [...] } // model omitted',
+        sampleOutput: '[400] invalid_request_error, param: "model".'
+      },
+      {
+        id: 'success',
+        label: 'Success',
+        short: '200 + JSON',
+        title: '05 / Success — Parse the Body, Read the Fields',
+        description: 'A 200 response body is JSON text until you parse it. Then choices[0].message.content is the answer and usage tells you what the call cost in tokens.',
+        taskState: '200 OK · usage.total_tokens = 23.',
+        toolCall: 'const data = await response.json(); data.choices[0].message.content',
+        sampleOutput: '[200] "Tokens are the chunks of text a model reads and writes."'
+      },
+      {
+        id: 'limits',
+        label: 'Limits',
+        short: '429 + retry',
+        title: '06 / Limits — 429 Means Wait, Not Fix',
+        description: 'Rate limits protect shared infrastructure. A 429 is not a bug in your request shape — it is a timing signal. Honour Retry-After, back off exponentially, and never retry a 400 the same way.',
+        taskState: '429 Too Many Requests · Retry-After: 12 (seconds).',
+        toolCall: 'if (response.status === 429) await sleep(retryAfter * 1000)',
+        sampleOutput: '[429] rate_limit_error: retry after the delay, with backoff.'
+      }
+    ],
+    apiWidget: true,
+    practicalExample: {
+      title: 'Why your chatbot crashed at 2 a.m.',
+      context:
+        'A small chatbot works in testing, then crashes in production with "Cannot read properties of undefined (reading 0)". The cause is rarely the model: one night the API returned 429 (rate limit) or 400 (a user sent an empty message, so messages was invalid), the error body had no choices field, and code that assumed success exploded far from the real problem. The fix is the discipline from this lesson: check response.ok / the status code first, log the error body (type, param, message) when it is not 2xx, retry only 429 and 5xx with backoff, and surface 400/401/404 as bugs to fix — never as retries. In the explorer below, send each scenario with auth on and off and read the status, the error shape, and the "retry?" verdict until the pattern is automatic.'
+    },
+    codeExample: {
+      filename: 'call_chat_api.js',
+      language: 'javascript',
+      code: `// One chat-completion call, handled status-first.
+// The API key comes from the environment — never hard-code secrets.
+const API_KEY = process.env.FRONTIER_API_KEY;
+
+async function askModel(question) {
+  const response = await fetch('https://api.example.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + API_KEY
+    },
+    body: JSON.stringify({
+      model: 'frontier-small',
+      messages: [{ role: 'user', content: question }],
+      temperature: 0.7
+    })
+  });
+
+  const data = await response.json(); // body is JSON text until parsed
+
+  if (!response.ok) {
+    // 400/401/404: fix the request. 429/5xx: wait, then retry.
+    const err = data.error || {};
+    throw new Error(
+      'API ' + response.status + ' ' + (err.type || '') +
+      (err.param ? ' (field: ' + err.param + ')' : '') +
+      ': ' + (err.message || 'unknown error')
+    );
+  }
+
+  console.log('answer:', data.choices[0].message.content);
+  console.log('tokens used:', data.usage.total_tokens);
+  return data.choices[0].message.content;
+}
+
+askModel('Explain tokens in one sentence.');`
+    },
+    challenge: {
+      question:
+        'Your code calls POST /v1/chat/completions and gets status 400 with body { "error": { "type": "invalid_request_error", "param": "model", "message": "Missing required field: model" } }. What is the right next move?',
+      options: [
+        {
+          id: 'a',
+          label: 'Retry the identical request a few times — servers sometimes reject valid calls.',
+          correct: false,
+          feedback: 'A 400 means the request shape is wrong; retrying it unchanged will fail identically every time. Retries are for 429 (rate limit) and 5xx (server error), with backoff.'
+        },
+        {
+          id: 'b',
+          label: 'Fix the request: add the required model field named in param, then send again.',
+          correct: true,
+          feedback: 'Correct. 4xx codes are instructions: 400 = fix the body (param names the field), 401 = fix credentials, 404 = fix the path or resource name. Only 429/5xx earn a retry.'
+        },
+        {
+          id: 'c',
+          label: 'Generate a new API key — a 400 means the key was rejected.',
+          correct: false,
+          feedback: 'That is 401 Unauthorized. Here auth passed and validation failed: the server is telling you exactly which required field is missing.'
+        }
+      ]
+    },
+    takeaways: [
+      'An API is a contract for code: endpoint, method, required/optional fields with types, and documented success and error shapes — read it before coding.',
+      'A request has four parts: method (GET reads, POST runs/creates), path, headers (Content-Type, Authorization), and a JSON body.',
+      'JSON is strict data — objects, arrays, strings, numbers, booleans, null — build it with JSON.stringify and parse responses with response.json().',
+      'Status first, body second: 2xx success, 400 fix the body, 401 fix credentials, 404 fix the path/name, 429 wait and retry with backoff, 5xx retry later.',
+      'API keys are secrets: environment variables or a secret store, never hard-coded in published code.',
+      'Tomorrow (Day 012): vectors & matrices starter — dot products and matrix multiplication intuition.'
+    ]
   }
 ];
 
