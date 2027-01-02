@@ -557,6 +557,47 @@ export function initLearningSystem({ onProgressChange } = {}) {
             <p class="split-note" id="api-note"></p>
           </section>` : ''}
 
+
+          ${lesson.vectorWidget ? `
+          <section class="lesson-block vector-widget" aria-label="Vector dot product and matrix explorer">
+            <div class="simulator-header">
+              <div>
+                <h3 class="block-eyebrow">Try It · Dot Product &amp; Matrix Explorer</h3>
+                <p class="simulator-subtitle">
+                  Drag vectors <strong>a</strong> and <strong>b</strong> with the sliders and watch
+                  the dot product change sign at 90°. Then apply a matrix to <strong>a</strong>
+                  and see the transformed arrow (dashed).
+                </p>
+              </div>
+              <span class="sim-badge">RUNS LOCALLY</span>
+            </div>
+            <div class="qubit-presets" role="group" aria-label="Vector presets">
+              <button type="button" class="qubit-btn mono" data-vector-preset="together" aria-pressed="true">Together · a=[3,4] b=[4,3]</button>
+              <button type="button" class="qubit-btn mono" data-vector-preset="perpendicular" aria-pressed="false">Perpendicular · b=[-4,3]</button>
+              <button type="button" class="qubit-btn mono" data-vector-preset="opposite" aria-pressed="false">Opposite · b=[-3,-4]</button>
+            </div>
+            <div class="split-controls vector-controls">
+              <label class="split-control" for="vec-ax"><span>a<sub>x</sub> <output id="vec-ax-out" class="mono"></output></span>
+                <input type="range" id="vec-ax" min="-5" max="5" step="0.5" value="3" /></label>
+              <label class="split-control" for="vec-ay"><span>a<sub>y</sub> <output id="vec-ay-out" class="mono"></output></span>
+                <input type="range" id="vec-ay" min="-5" max="5" step="0.5" value="4" /></label>
+              <label class="split-control" for="vec-bx"><span>b<sub>x</sub> <output id="vec-bx-out" class="mono"></output></span>
+                <input type="range" id="vec-bx" min="-5" max="5" step="0.5" value="4" /></label>
+              <label class="split-control" for="vec-by"><span>b<sub>y</sub> <output id="vec-by-out" class="mono"></output></span>
+                <input type="range" id="vec-by" min="-5" max="5" step="0.5" value="3" /></label>
+            </div>
+            <div class="qubit-presets" role="group" aria-label="Matrix applied to vector a">
+              <button type="button" class="qubit-btn mono" data-matrix-preset="identity" aria-pressed="true">M = identity [[1,0],[0,1]]</button>
+              <button type="button" class="qubit-btn mono" data-matrix-preset="stretch" aria-pressed="false">Stretch [[2,0],[0,0.5]]</button>
+              <button type="button" class="qubit-btn mono" data-matrix-preset="rotate" aria-pressed="false">Rotate 90° [[0,-1],[1,0]]</button>
+              <button type="button" class="qubit-btn mono" data-matrix-preset="shear" aria-pressed="false">Shear [[1,1],[0,1]]</button>
+            </div>
+            <div class="vector-plot" id="vec-plot" role="img"
+              aria-label="Plot of vectors a and b and the matrix-transformed a"></div>
+            <div class="split-stats" id="vec-stats" aria-live="polite"></div>
+            <p class="split-note" id="vec-note"></p>
+          </section>` : ''}
+
           <section class="lesson-block" aria-label="Practical example and code">
             <h3 class="block-eyebrow">Practical Example</h3>
             <div class="practical-box">
@@ -725,6 +766,7 @@ export function initLearningSystem({ onProgressChange } = {}) {
     if (lesson.gradientWidget) initGradientWidget();
     if (lesson.probabilityWidget) initProbabilityWidget();
     if (lesson.apiWidget) initApiWidget();
+    if (lesson.vectorWidget) initVectorWidget();
   }
 
   // Heuristic token estimate: ASCII ~4 chars/token, non-ASCII ~1.5 chars/token.
@@ -1636,6 +1678,114 @@ export function initLearningSystem({ onProgressChange } = {}) {
       });
     });
     authEl.addEventListener('change', render);
+    render();
+  }
+
+
+  // Day 012 — vector explorer: sliders for a and b, live dot product /
+  // cosine / angle, plus a matrix transform of a drawn dashed.
+  function initVectorWidget() {
+    const ids = ['vec-ax', 'vec-ay', 'vec-bx', 'vec-by'];
+    const els = ids.map((id) => document.getElementById(id));
+    const outs = ids.map((id) => document.getElementById(id + '-out'));
+    const plotEl = document.getElementById('vec-plot');
+    const statsEl = document.getElementById('vec-stats');
+    const noteEl = document.getElementById('vec-note');
+    if (els.some((el) => !el) || !plotEl || !statsEl || !noteEl) return;
+
+    const MATRICES = {
+      identity: [[1, 0], [0, 1]],
+      stretch: [[2, 0], [0, 0.5]],
+      rotate: [[0, -1], [1, 0]],
+      shear: [[1, 1], [0, 1]]
+    };
+    const PRESETS = {
+      together: [3, 4, 4, 3],
+      perpendicular: [3, 4, -4, 3],
+      opposite: [3, 4, -3, -4]
+    };
+    let matrixName = 'identity';
+
+    const fmt = (n) => (Math.round(n * 100) / 100).toString();
+
+    function render() {
+      const [ax, ay, bx, by] = els.map((el) => Number(el.value));
+      els.forEach((el, i) => { outs[i].textContent = fmt(Number(el.value)); });
+      const M = MATRICES[matrixName];
+      const tx = M[0][0] * ax + M[0][1] * ay;
+      const ty = M[1][0] * ax + M[1][1] * ay;
+
+      const dot = ax * bx + ay * by;
+      const normA = Math.hypot(ax, ay);
+      const normB = Math.hypot(bx, by);
+      const cosine = normA && normB ? dot / (normA * normB) : 0;
+      const angle = Math.acos(Math.max(-1, Math.min(1, cosine))) * 180 / Math.PI;
+      const verdict = !normA || !normB ? 'zero vector — no direction'
+        : Math.abs(dot) < 1e-9 ? 'perpendicular (90°)'
+        : dot > 0 ? 'pointing together (< 90°)' : 'pointing apart (> 90°)';
+
+      // SVG plot: viewBox covers -7..7 so stretched/sheared a still fits.
+      const S = 22, C = 160;
+      const px = (x) => C + x * S, py = (y) => C - y * S;
+      let grid = '';
+      for (let g = -6; g <= 6; g += 2) {
+        grid += `<line x1="${px(g)}" y1="${py(-6.5)}" x2="${px(g)}" y2="${py(6.5)}" class="vec-grid"/>` +
+                `<line x1="${px(-6.5)}" y1="${py(g)}" x2="${px(6.5)}" y2="${py(g)}" class="vec-grid"/>`;
+      }
+      const arrow = (x, y, cls, label) =>
+        `<line x1="${C}" y1="${C}" x2="${px(x)}" y2="${py(y)}" class="vec-arrow ${cls}" marker-end="url(#vec-head-${cls})"/>` +
+        `<text x="${px(x) + 6}" y="${py(y) - 6}" class="vec-label ${cls}">${label}</text>`;
+      plotEl.innerHTML =
+        `<svg viewBox="0 0 320 320" class="vec-svg" aria-hidden="true">` +
+        `<defs>` +
+        ['a', 'b', 't'].map((c) =>
+          `<marker id="vec-head-${c}" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">` +
+          `<path d="M0,0 L7,3 L0,6 z" class="vec-head ${c}"/></marker>`).join('') +
+        `</defs>${grid}` +
+        `<line x1="${px(-6.5)}" y1="${C}" x2="${px(6.5)}" y2="${C}" class="vec-axis"/>` +
+        `<line x1="${C}" y1="${py(-6.5)}" x2="${C}" y2="${py(6.5)}" class="vec-axis"/>` +
+        (matrixName !== 'identity' ? arrow(tx, ty, 't', 'M·a') : '') +
+        arrow(bx, by, 'b', 'b') + arrow(ax, ay, 'a', 'a') +
+        `</svg>`;
+
+      const stat = (label, value) =>
+        `<div class="token-stat"><span class="mono token-stat-value">${value}</span><span class="token-stat-label">${label}</span></div>`;
+      statsEl.innerHTML =
+        stat('a · b (dot)', fmt(dot)) +
+        stat('|a| , |b|', fmt(normA) + ' , ' + fmt(normB)) +
+        stat('cos θ', fmt(cosine)) +
+        stat('angle θ', fmt(angle) + '°') +
+        stat('M · a', '[' + fmt(tx) + ', ' + fmt(ty) + ']');
+      noteEl.textContent =
+        `a = [${fmt(ax)}, ${fmt(ay)}], b = [${fmt(bx)}, ${fmt(by)}] — ${verdict}. ` +
+        `Dot = ${fmt(ax)}·${fmt(bx)} + ${fmt(ay)}·${fmt(by)} = ${fmt(dot)}. ` +
+        (matrixName === 'identity'
+          ? 'Pick a matrix above to transform a: each output component is one row dotted with a.'
+          : `M·a = [${fmt(tx)}, ${fmt(ty)}] (dashed): row 1 · a = ${fmt(tx)}, row 2 · a = ${fmt(ty)}.`);
+    }
+
+    els.forEach((el) => el.addEventListener('input', () => {
+      document.querySelectorAll('[data-vector-preset]').forEach((b) =>
+        b.setAttribute('aria-pressed', 'false'));
+      render();
+    }));
+    document.querySelectorAll('[data-vector-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        PRESETS[btn.getAttribute('data-vector-preset')]
+          .forEach((v, i) => { els[i].value = v; });
+        document.querySelectorAll('[data-vector-preset]').forEach((b) =>
+          b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        render();
+      });
+    });
+    document.querySelectorAll('[data-matrix-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        matrixName = btn.getAttribute('data-matrix-preset');
+        document.querySelectorAll('[data-matrix-preset]').forEach((b) =>
+          b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        render();
+      });
+    });
     render();
   }
 
