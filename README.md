@@ -211,6 +211,22 @@ No empty commits. No dummy changes. The contribution graph is the side effect; t
 - Self-check challenge: reading a 400 error body (`param: "model"`)
   and choosing fix-over-retry; code example `call_chat_api.js`.
 
+### Day 012 — Vectors & matrices starter: dot products and matrix multiplication (2027-01-02)
+
+- Added the Day 012 Foundations lesson: a vector as ordered components
+  with length (norm) and direction, component-wise add/scale, the dot
+  product as agreement (`a · b = |a||b|cos θ` — positive together, zero
+  perpendicular, negative apart), cosine similarity as the angle-only
+  score, and a matrix as a transform machine (one dot product per row,
+  `(m × n)·(n) = (m)` shape rule, a neural layer as `W·x + b`).
+- New **dot product & matrix explorer**: sliders for vectors `a` and `b`
+  (-5 to 5), together/perpendicular/opposite presets, a live SVG arrow
+  plot, stats for dot product, norms, cos θ, and angle, plus identity /
+  stretch / rotate-90° / shear matrices applied to `a` (dashed arrow).
+  Runs entirely in the browser.
+- Self-check challenge: reading a `(128 × 768)` weight-matrix shape;
+  code example `vectors_matrices.js`.
+
 ## Tech stack
 
 - HTML5
