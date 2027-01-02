@@ -1766,6 +1766,171 @@ askModel('Explain tokens in one sentence.');`
       'API keys are secrets: environment variables or a secret store, never hard-coded in published code.',
       'Tomorrow (Day 012): vectors & matrices starter — dot products and matrix multiplication intuition.'
     ]
+  },
+  {
+    day: 12,
+    published: true,
+    publishedDate: '2027-01-02',
+    phaseId: 'phase-1',
+    trackId: 'data-science',
+    trackLabel: 'Data Science · Phase 01 Foundations',
+    title: 'Vectors & matrices starter: dot products and matrix multiplication',
+    readingTime: '10 min read',
+    summary:
+      'Embeddings, weights, datasets, and attention scores are all vectors and matrices underneath. Today: a vector as a list of numbers with direction and length, the dot product as a measure of agreement, and a matrix as a machine that transforms vectors — the three operations behind almost every AI computation you will meet.',
+    objectives: [
+      'Read a vector as ordered numbers: components, length (norm), and direction — and add or scale vectors component by component.',
+      'Compute a dot product and interpret its sign: positive = pointing together, zero = perpendicular, negative = pointing apart.',
+      'Multiply a matrix by a vector (row-by-column dot products) and predict the output shape from the input shapes.'
+    ],
+    explanation: [
+      {
+        heading: 'A vector is a list of numbers — with a direction',
+        body: 'A vector is an ordered list of numbers: [3, 4] in 2-D, or 768 numbers for a typical embedding. Order matters — [3, 4] is not [4, 3] — because each position means something (a feature, a dimension of meaning). Geometrically, a vector is an arrow from the origin: its components say how far to move along each axis, its length (the norm, written |a|) is sqrt(a1² + a2² + …) by Pythagoras, so |[3, 4]| = 5. Two operations are component-wise and easy: adding vectors adds matching positions ([1, 2] + [3, -1] = [4, 1]), and scaling multiplies every component by one number (2·[1, 2] = [2, 4], same direction, double length; -1· flips direction). Day 004 embeddings were exactly this: words as arrows, similar meanings as nearby directions.'
+      },
+      {
+        heading: 'The dot product measures agreement',
+        body: 'The dot product multiplies matching components and adds the results: [1, 2] · [3, 4] = 1·3 + 2·4 = 11. One number out, and its meaning is geometric: a · b = |a| |b| cos θ, where θ is the angle between the arrows. So the sign tells the story — positive means the vectors point broadly together (θ < 90°), zero means perpendicular (θ = 90°, no agreement at all), negative means broadly opposite (θ > 90°). Divide by both lengths and you get cosine similarity, the angle-only score from Day 004: cos θ = (a · b) / (|a| |b|), always between -1 and 1. This is also a neuron: a weighted sum of inputs is a dot product of the input vector with the weight vector, plus a bias — large positive when input and weights agree. Attention scores, recommendation scores, and search rankings are dot products too.'
+      },
+      {
+        heading: 'A matrix is a machine that transforms vectors',
+        body: 'A matrix is a grid of numbers, and multiplying a matrix by a vector applies one dot product per row: each output component is a row of the matrix dotted with the input vector. With M = [[2, 0], [0, 0.5]] and a = [3, 4], M·a = [2·3 + 0·4, 0·3 + 0.5·4] = [6, 2] — stretched horizontally, squashed vertically. Shapes must agree: an (m × n) matrix times an (n) vector gives an (m) vector; the inner numbers must match, and the outer numbers give the output size. That shape rule is the most useful debugging tool in ML — most "shape mismatch" errors are this rule being violated. A neural-network layer is exactly this machine, W·x + b: the weight matrix W transforms the input vector x into a new vector, then a nonlinearity bends it. Stack those machines and you have a deep network; run them on a GPU and you have Day 006 parallelism, because every row dot product is independent.'
+      }
+    ],
+    simulationTitle: 'Interactive Simulation · From Arrow to Transformation',
+    simulationSubtitle:
+      'Follow two vectors from components to dot product to matrix transform — then drag them around in the explorer below.',
+    simulationSteps: [
+      {
+        id: 'components',
+        label: 'Vector',
+        short: 'Components',
+        title: '01 / Vector — Components, Length, Direction',
+        description: 'a = [3, 4] means 3 along x, 4 along y. Its length is sqrt(3² + 4²) = 5, and its direction is the arrow from the origin to (3, 4).',
+        taskState: 'a = [3, 4] · |a| = 5.',
+        toolCall: 'norm(a) = Math.hypot(3, 4) // 5',
+        sampleOutput: '[VECTOR] Length 5, pointing up-right.'
+      },
+      {
+        id: 'scale',
+        label: 'Scale',
+        short: 'Stretch/flip',
+        title: '02 / Scale & Add — Component-Wise Moves',
+        description: 'Scaling stretches or flips the arrow without rotating it (unless the scalar is negative); adding vectors walks one arrow then the other, component by component.',
+        taskState: '2a = [6, 8] · a + [1, -1] = [4, 3].',
+        toolCall: 'scale(a, 2); add(a, [1, -1])',
+        sampleOutput: '[OPS] Same direction, double length; sum lands at (4, 3).'
+      },
+      {
+        id: 'dot',
+        label: 'Dot',
+        short: 'Agreement',
+        title: '03 / Dot Product — One Number for Agreement',
+        description: 'a = [3, 4] and b = [4, 3] agree strongly: a · b = 3·4 + 4·3 = 24. Make b perpendicular, like [-4, 3], and the dot product is exactly 0.',
+        taskState: 'a · b = 24 (together) · a · [-4, 3] = 0 (perpendicular).',
+        toolCall: 'dot([3, 4], [4, 3]) // 24',
+        sampleOutput: '[DOT] Positive = together, 0 = perpendicular, negative = apart.'
+      },
+      {
+        id: 'cosine',
+        label: 'Cosine',
+        short: 'Angle only',
+        title: '04 / Cosine — Remove Length, Keep Direction',
+        description: 'Dividing the dot product by both lengths isolates the angle: cos θ = 24 / (5 · 5) = 0.96, so θ ≈ 16°. This is the embedding similarity score from Day 004.',
+        taskState: 'cos θ = 0.96 · θ ≈ 16°.',
+        toolCall: 'cosine(a, b) = dot(a, b) / (norm(a) * norm(b))',
+        sampleOutput: '[COSINE] Near 1 = same direction, 0 = unrelated, -1 = opposite.'
+      },
+      {
+        id: 'matrix',
+        label: 'Matrix',
+        short: 'Transform',
+        title: '05 / Matrix × Vector — One Dot Product per Row',
+        description: 'M = [[2, 0], [0, 0.5]] transforms a = [3, 4] into [6, 2]: each output is a row of M dotted with a. A rotation matrix would turn the arrow instead of stretching it.',
+        taskState: 'M·a = [6, 2] · shape (2×2)·(2) = (2).',
+        toolCall: 'matVec([[2, 0], [0, 0.5]], [3, 4]) // [6, 2]',
+        sampleOutput: '[MATRIX] Rows are questions; the vector answers each one.'
+      },
+      {
+        id: 'layer',
+        label: 'Layer',
+        short: 'W·x + b',
+        title: '06 / A Neural Layer Is This Machine',
+        description: 'A dense layer computes W·x + b: every neuron is one row of W dotted with the input, plus its bias. Shapes: W (128 × 768) turns a 768-number embedding into 128 numbers.',
+        taskState: '(128×768) · (768) + (128) = (128).',
+        toolCall: 'y = matVec(W, x).map((v, i) => v + b[i])',
+        sampleOutput: '[LAYER] Deep learning = stacked matrix machines + bends.'
+      }
+    ],
+    vectorWidget: true,
+    practicalExample: {
+      title: 'Why your shapes must match',
+      context:
+        'The most common beginner ML error is a shape mismatch: "mat1 and mat2 shapes cannot be multiplied (1x768 and 512x128)". Read it with today\'s rule — inner numbers must match: a 768-vector needs a matrix whose rows have 768 entries, i.e. W must be (128 × 768) to produce 128 outputs, not (512 × 128). Before running code, write the shapes under every value and check each multiplication: (m × n)·(n) = (m). In the explorer below, drag b until the dot product crosses zero and watch the angle pass 90° — that sign flip is the same one that decides whether a neuron fires strongly, weakly, or not at all.'
+    },
+    codeExample: {
+      filename: 'vectors_matrices.js',
+      language: 'javascript',
+      code: `// Vectors, dot products, and matrix x vector — the core of ML math.
+const dot = (a, b) => a.reduce((sum, ai, i) => sum + ai * b[i], 0);
+const norm = (a) => Math.hypot(...a);
+const cosine = (a, b) => dot(a, b) / (norm(a) * norm(b));
+
+// One dot product per row: (m x n) matrix times (n) vector -> (m) vector.
+function matVec(M, x) {
+  if (M.some((row) => row.length !== x.length)) {
+    throw new Error('shape mismatch: inner dimensions must match');
+  }
+  return M.map((row) => dot(row, x));
+}
+
+const a = [3, 4];
+const b = [4, 3];
+console.log('a . b =', dot(a, b));            // 24 (pointing together)
+console.log('cosine =', cosine(a, b).toFixed(2)); // 0.96, angle ~16 deg
+console.log('perpendicular?', dot(a, [-4, 3]));   // 0
+
+const M = [[2, 0], [0, 0.5]];                // stretch x, squash y
+console.log('M a =', matVec(M, a));           // [6, 2]
+
+// A neural layer is W x + b:
+const W = [[0.5, -1], [2, 0.25], [-0.5, 0.5]]; // 3 neurons, 2 inputs
+const bias = [0.1, -0.2, 0];
+const y = matVec(W, a).map((v, i) => v + bias[i]);
+console.log('layer output =', y);             // length 3, one per neuron`
+    },
+    challenge: {
+      question:
+        'A weight matrix W has shape (128 × 768) and you compute W·x. Which x works, and how long is the output?',
+      options: [
+        {
+          id: 'a',
+          label: 'x of length 128, output of length 768.',
+          correct: false,
+          feedback: 'That is backwards. Each row of W has 768 entries, so x must have 768 components for the dot products; the 128 rows then produce 128 outputs.'
+        },
+        {
+          id: 'b',
+          label: 'x of length 768, output of length 128.',
+          correct: true,
+          feedback: 'Correct: (128 × 768)·(768) = (128). Inner numbers (768) match and disappear; outer numbers (128) give the output size. This is exactly how an embedding becomes a hidden layer.'
+        },
+        {
+          id: 'c',
+          label: 'Any x works — matrix multiplication adapts to the input.',
+          correct: false,
+          feedback: 'It never adapts. A row of 768 numbers can only dot with a vector of 768 numbers; anything else is the classic shape-mismatch error.'
+        }
+      ]
+    },
+    takeaways: [
+      'A vector is ordered numbers: components per axis/feature, length |a| = sqrt(sum of squares), direction as an arrow from the origin.',
+      'Adding and scaling vectors is component-wise; a negative scalar flips direction, scaling never rotates.',
+      'Dot product a · b = sum of matching products = |a||b|cos θ: positive together, zero perpendicular, negative apart.',
+      'Cosine similarity divides out the lengths, leaving a pure direction score between -1 and 1 — the embedding/search score.',
+      'Matrix × vector = one dot product per row; shapes follow (m × n)·(n) = (m), and a neural layer is W·x + b.',
+      'Tomorrow (Day 013): how the web works starter — browser, DNS, and the HTTP request/response cycle.'
+    ]
   }
 ];
 
